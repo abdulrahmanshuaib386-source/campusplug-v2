@@ -7,207 +7,174 @@ function Auth({ onClose, onAuthSuccess }) {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
 
-  const [form, setForm] = useState({
+  const [formData, setFormData] = useState({
     full_name: '',
     email: '',
     password: '',
-    university: 'Ahmadu Bello University',
-    whatsapp: ''
+    whatsapp: '',
   });
+
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
-    if (!supabase) {
-      setMessage('Connection unavailable. Please try again later.');
-      return;
-    }
-
     setLoading(true);
     setMessage('');
 
     try {
       if (isSignup) {
         const { data, error } = await supabase.auth.signUp({
-          email: form.email,
-          password: form.password,
+          email: formData.email.trim(),
+          password: formData.password,
           options: {
             data: {
-              full_name: form.full_name,
-              university: form.university,
-              whatsapp: form.whatsapp
-            }
-          }
+              full_name: formData.full_name.trim(),
+              whatsapp: formData.whatsapp.trim(),
+            },
+          },
         });
 
         if (error) throw error;
 
-        if (data.session && data.user) {
-          const { error: profileError } = await supabase
-            .from('profiles')
-            .upsert({
+        if (data.user) {
+          if (data.session) {
+            await supabase.from('profiles').upsert({
               id: data.user.id,
-              full_name: form.full_name,
-              university: form.university,
-              whatsapp: form.whatsapp
+              full_name: formData.full_name.trim(),
+              whatsapp: formData.whatsapp.trim(),
             });
 
-          if (profileError) {
-            console.error(profileError);
+            onAuthSuccess?.(data.user);
+            onClose?.();
+          } else {
+            setMessage(
+              'Account created! Please check your email to verify your account before logging in.'
+            );
           }
-
-          onAuthSuccess(data.user);
-        } else {
-          setMessage(
-            'Registration successful! Check your email to confirm your account, then log in.'
-          );
         }
       } else {
-        const { data, error } =
-          await supabase.auth.signInWithPassword({
-            email: form.email,
-            password: form.password
-          });
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: formData.email.trim(),
+          password: formData.password,
+        });
 
         if (error) throw error;
 
-        const user = data.user;
-        const metadata = user.user_metadata || {};
-
-        await supabase.from('profiles').upsert({
-          id: user.id,
-          full_name: metadata.full_name || 'Student',
-          university: metadata.university || 'Ahmadu Bello University',
-          whatsapp: metadata.whatsapp || ''
-        });
-
-        onAuthSuccess(user);
+        if (data.user) {
+          onAuthSuccess?.(data.user);
+          onClose?.();
+        }
       }
     } catch (error) {
-      setMessage(error.message || 'Something went wrong.');
+      setMessage(error.message || 'Something went wrong. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
-  const updateField = (field, value) => {
-    setForm(previous => ({
-      ...previous,
-      [field]: value
-    }));
-  };
-
   return (
     <div style={styles.overlay}>
-      <div style={styles.card}>
+      <div style={styles.modal}>
         <button style={styles.close} onClick={onClose}>
-          <X />
+          <X size={22} />
         </button>
 
-        <div style={styles.brand}>
-          Campus<span>Plug</span>.
+        <div style={styles.header}>
+          <h2>{isSignup ? 'Create Account' : 'Welcome Back'}</h2>
+          <p>
+            {isSignup
+              ? 'Join CampusPlug and connect with your campus community.'
+              : 'Log in to continue to CampusPlug.'}
+          </p>
         </div>
-
-        <h2>{isSignup ? 'Join CampusPlug' : 'Welcome back'}</h2>
-
-        <p style={styles.subtitle}>
-          {isSignup
-            ? 'Create your student account and explore your campus marketplace.'
-            : 'Log in to continue to your campus marketplace.'}
-        </p>
 
         <form onSubmit={handleSubmit}>
           {isSignup && (
             <>
-              <label style={styles.label}>Full name</label>
-              <div style={styles.inputBox}>
+              <div style={styles.inputGroup}>
                 <User size={18} />
                 <input
+                  type="text"
+                  name="full_name"
+                  placeholder="Full Name"
+                  value={formData.full_name}
+                  onChange={handleChange}
                   required
-                  placeholder="Your full name"
-                  value={form.full_name}
-                  onChange={e => updateField('full_name', e.target.value)}
                 />
               </div>
 
-              <label style={styles.label}>University</label>
-              <input
-                style={styles.fullInput}
-                required
-                value={form.university}
-                onChange={e => updateField('university', e.target.value)}
-              />
-
-              <label style={styles.label}>WhatsApp number</label>
-              <div style={styles.inputBox}>
+              <div style={styles.inputGroup}>
                 <Phone size={18} />
                 <input
+                  type="tel"
+                  name="whatsapp"
+                  placeholder="WhatsApp Number"
+                  value={formData.whatsapp}
+                  onChange={handleChange}
                   required
-                  placeholder="2348012345678"
-                  value={form.whatsapp}
-                  onChange={e => updateField('whatsapp', e.target.value)}
                 />
               </div>
             </>
           )}
 
-          <label style={styles.label}>Email address</label>
-          <div style={styles.inputBox}>
+          <div style={styles.inputGroup}>
             <Mail size={18} />
             <input
-              required
               type="email"
-              placeholder="you@example.com"
-              value={form.email}
-              onChange={e => updateField('email', e.target.value)}
+              name="email"
+              placeholder="Email Address"
+              value={formData.email}
+              onChange={handleChange}
+              required
             />
           </div>
 
-          <label style={styles.label}>Password</label>
-          <div style={styles.inputBox}>
+          <div style={styles.inputGroup}>
             <Lock size={18} />
             <input
-              required
               type="password"
+              name="password"
+              placeholder="Password (minimum 6 characters)"
+              value={formData.password}
+              onChange={handleChange}
               minLength={6}
-              placeholder="At least 6 characters"
-              value={form.password}
-              onChange={e => updateField('password', e.target.value)}
+              required
             />
           </div>
 
-          {message && (
-            <div style={styles.message}>
-              {message}
-            </div>
-          )}
+          {message && <p style={styles.message}>{message}</p>}
 
           <button
             type="submit"
-            disabled={loading}
             style={styles.submit}
+            disabled={loading}
           >
             {loading
               ? 'Please wait...'
               : isSignup
-                ? 'Create account'
-                : 'Log in'}
+              ? 'Create Account'
+              : 'Log In'}
           </button>
         </form>
 
-        <p style={styles.switch}>
+        <p style={styles.switchText}>
           {isSignup
             ? 'Already have an account?'
-            : "Don't have an account?"}
-
+            : "Don't have an account?"}{' '}
           <button
+            type="button"
+            style={styles.switchButton}
             onClick={() => {
               setIsSignup(!isSignup);
               setMessage('');
             }}
-            style={styles.switchButton}
           >
-            {isSignup ? 'Log in' : 'Sign up'}
+            {isSignup ? 'Log In' : 'Sign Up'}
           </button>
         </p>
       </div>
@@ -219,97 +186,87 @@ const styles = {
   overlay: {
     position: 'fixed',
     inset: 0,
-    zIndex: 1000,
     background: 'rgba(0,0,0,0.65)',
     display: 'flex',
     justifyContent: 'center',
     alignItems: 'center',
     padding: '16px',
-    overflowY: 'auto'
+    zIndex: 9999,
   },
-  card: {
+
+  modal: {
+    position: 'relative',
     background: '#fff',
     width: '100%',
-    maxWidth: '440px',
-    padding: '30px',
+    maxWidth: '420px',
+    padding: '32px 24px',
     borderRadius: '18px',
-    position: 'relative',
+    boxShadow: '0 15px 50px rgba(0,0,0,0.2)',
     maxHeight: '90vh',
     overflowY: 'auto',
-    color: '#183d32'
   },
+
   close: {
     position: 'absolute',
-    right: '18px',
-    top: '18px',
+    top: '16px',
+    right: '16px',
     border: 'none',
     background: 'transparent',
-    cursor: 'pointer'
+    cursor: 'pointer',
+    color: '#555',
   },
-  brand: {
-    fontSize: '25px',
-    fontWeight: '800',
-    marginBottom: '20px'
+
+  header: {
+    marginBottom: '25px',
   },
-  subtitle: {
-    color: '#777',
-    lineHeight: 1.6,
-    marginBottom: '22px'
-  },
-  label: {
-    display: 'block',
-    fontSize: '13px',
-    fontWeight: '600',
-    margin: '14px 0 7px'
-  },
-  inputBox: {
+
+  inputGroup: {
     display: 'flex',
     alignItems: 'center',
-    gap: '10px',
+    gap: '12px',
     border: '1px solid #ddd',
-    borderRadius: '9px',
-    padding: '0 12px'
+    borderRadius: '10px',
+    padding: '0 14px',
+    marginBottom: '15px',
+    color: '#777',
   },
-  fullInput: {
-    width: '100%',
-    padding: '13px',
-    border: '1px solid #ddd',
-    borderRadius: '9px',
-    boxSizing: 'border-box'
+
+  message: {
+    background: '#fff3f3',
+    color: '#c0392b',
+    padding: '12px',
+    borderRadius: '8px',
+    fontSize: '13px',
+    marginBottom: '15px',
   },
+
   submit: {
     width: '100%',
     padding: '14px',
-    marginTop: '22px',
-    background: '#183d32',
-    color: '#fff',
     border: 'none',
-    borderRadius: '9px',
-    fontWeight: '700',
-    cursor: 'pointer'
+    borderRadius: '10px',
+    background: '#111827',
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: '15px',
+    cursor: 'pointer',
+    marginTop: '8px',
   },
-  message: {
-    background: '#fff4e5',
-    color: '#8a5100',
-    padding: '12px',
-    borderRadius: '8px',
-    marginTop: '15px',
-    fontSize: '13px',
-    lineHeight: 1.5
-  },
-  switch: {
+
+  switchText: {
     textAlign: 'center',
-    marginTop: '20px',
-    fontSize: '14px'
+    marginTop: '22px',
+    fontSize: '14px',
+    color: '#666',
   },
+
   switchButton: {
     border: 'none',
     background: 'transparent',
-    color: '#16845e',
-    fontWeight: '700',
+    color: '#2563eb',
+    fontWeight: '600',
     cursor: 'pointer',
-    marginLeft: '5px'
-  }
+  },
 };
 
 export default Auth;
