@@ -258,269 +258,336 @@ function App() {
       .getPublicUrl(filePath);
 
     return data.publicUrl;
-  };
-import React, { useEffect, useState } from 'react';
-import { supabase } from '../lib/supabase.js';
-import Auth from './Auth';
+  };  // Publish or update listing
+  const handleSubmit = async (e) => {
+    e.preventDefault();
 
-import {
-  Search, Plus, MapPin, MessageCircle,
-  ArrowUpRight, ShoppingBag, Home,
-  Utensils, Laptop, BookOpen, Wrench,
-  X, Menu, User, List, Pencil, Trash2,
-  ImagePlus
-} from 'lucide-react';
-
-const categories = [
-  { name: 'All', icon: ShoppingBag },
-  { name: 'Books', icon: BookOpen },
-  { name: 'Gadgets', icon: Laptop },
-  { name: 'Accommodation', icon: Home },
-  { name: 'Food', icon: Utensils },
-  { name: 'Services', icon: Wrench }
-];
-
-const fallbackImage =
-  'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600';
-
-const formatListing = (item) => ({
-  id: item.id,
-  sellerId: item.seller_id,
-  title: item.title,
-  price: item.price,
-  category: item.category,
-  location: item.location,
-  seller: 'Student',
-  image: item.image_url || fallbackImage,
-  description: item.description,
-  phone: item.whatsapp
-});
-
-const emptyForm = {
-  title: '',
-  price: '',
-  category: 'Books',
-  location: 'ABU Samaru',
-  image: '',
-  description: '',
-  phone: ''
-};
-
-function App() {
-  const [listings, setListings] = useState([]);
-  const [activeCategory, setActiveCategory] = useState('All');
-  const [search, setSearch] = useState('');
-
-  const [showForm, setShowForm] = useState(false);
-  const [showMyListings, setShowMyListings] = useState(false);
-  const [editingListingId, setEditingListingId] = useState(null);
-
-  const [mobileMenu, setMobileMenu] = useState(false);
-  const [showAuth, setShowAuth] = useState(false);
-  const [showProfile, setShowProfile] = useState(false);
-  const [editProfile, setEditProfile] = useState(false);
-
-  const [user, setUser] = useState(null);
-  const [profile, setProfile] = useState(null);
-
-  const [savingProfile, setSavingProfile] = useState(false);
-  const [savingListing, setSavingListing] = useState(false);
-
-  const [imageFile, setImageFile] = useState(null);
-  const [imagePreview, setImagePreview] = useState('');
-
-  const [profileForm, setProfileForm] = useState({
-    full_name: '',
-    university: '',
-    whatsapp: ''
-  });
-
-  const [form, setForm] = useState(emptyForm);
-
-  // Authentication
-  useEffect(() => {
-    if (!supabase) return;
-
-    supabase.auth.getSession().then(({ data }) => {
-      setUser(data.session?.user || null);
-    });
-
-    const { data: listener } =
-      supabase.auth.onAuthStateChange((_event, session) => {
-        setUser(session?.user || null);
-      });
-
-    return () => listener.subscription.unsubscribe();
-  }, []);
-
-  // Fetch profile
-  useEffect(() => {
-    const fetchProfile = async () => {
-      if (!user) {
-        setProfile(null);
-        return;
-      }
-
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', user.id)
-        .maybeSingle();
-
-      if (error) {
-        console.error('Profile loading error:', error.message);
-        return;
-      }
-
-      setProfile(data);
-    };
-
-    fetchProfile();
-  }, [user]);
-
-  // Fetch listings
-  useEffect(() => {
-    const fetchListings = async () => {
-      const { data, error } = await supabase
-        .from('listings')
-        .select('*')
-        .eq('status', 'active')
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        console.error('Listings loading error:', error.message);
-        return;
-      }
-
-      setListings((data || []).map(formatListing));
-    };
-
-    if (supabase) fetchListings();
-  }, []);
-
-  // Filter marketplace listings
-  const filteredListings = listings.filter(item => {
-    const matchesCategory =
-      activeCategory === 'All' ||
-      item.category === activeCategory;
-
-    const term = search.toLowerCase();
-
-    const matchesSearch =
-      (item.title || '').toLowerCase().includes(term) ||
-      (item.category || '').toLowerCase().includes(term) ||
-      (item.location || '').toLowerCase().includes(term);
-
-    return matchesCategory && matchesSearch;
-  });
-
-  // Seller's own listings
-  const myListings = listings.filter(
-    item => item.sellerId === user?.id
-  );
-
-  // Select listing image
-  const handleImageChange = (e) => {
-    const file = e.target.files?.[0];
-
-    if (!file) return;
-
-    if (!file.type.startsWith('image/')) {
-      alert('Please select a valid image.');
-      e.target.value = '';
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      alert('Image must not exceed 5MB.');
-      e.target.value = '';
-      return;
-    }
-
-    setImageFile(file);
-    setImagePreview(URL.createObjectURL(file));
-  };
-
-  // Reset listing form
-  const resetListingForm = () => {
-    if (imagePreview.startsWith('blob:')) {
-      URL.revokeObjectURL(imagePreview);
-    }
-
-    setForm(emptyForm);
-    setImageFile(null);
-    setImagePreview('');
-    setEditingListingId(null);
-    setShowForm(false);
-  };
-
-  // Open new listing form
-  const openNewListing = () => {
     if (!user) {
+      alert('Please sign up or log in before posting.');
       setShowAuth(true);
       return;
     }
 
-    setForm(emptyForm);
-    setImageFile(null);
-    setImagePreview('');
-    setEditingListingId(null);
-    setShowForm(true);
+    setSavingListing(true);
+
+    try {
+      const uploadedImage = await uploadListingImage();
+
+      const listingData = {
+        title: form.title.trim(),
+        description: form.description.trim(),
+        category: form.category,
+        price: Number(form.price),
+        location: form.location.trim(),
+        whatsapp: form.phone.trim(),
+        image_url: uploadedImage,
+        status: 'active'
+      };
+
+      if (editingListingId) {
+        const { data, error } = await supabase
+          .from('listings')
+          .update(listingData)
+          .eq('id', editingListingId)
+          .eq('seller_id', user.id)
+          .select()
+          .single();
+
+        if (error) throw error;
+
+        setListings(prev =>
+          prev.map(item =>
+            item.id === editingListingId
+              ? formatListing(data)
+              : item
+          )
+        );
+
+        alert('Your listing has been updated successfully!');
+      } else {
+        const { data, error } = await supabase
+          .from('listings')
+          .insert({
+            ...listingData,
+            seller_id: user.id
+          })
+          .select()
+          .single();
+
+        if (error) throw error;
+
+        setListings(prev => [
+          formatListing(data),
+          ...prev
+        ]);
+
+        alert('Your listing has been published successfully!');
+      }
+
+      resetListingForm();
+
+    } catch (error) {
+      console.error('Listing error:', error);
+      alert('Could not save listing: ' + error.message);
+    } finally {
+      setSavingListing(false);
+    }
   };
 
-  // Edit listing
-  const handleEditListing = (item) => {
-    setForm({
-      title: item.title || '',
-      price: String(item.price || ''),
-      category: item.category || 'Books',
-      location: item.location || 'ABU Samaru',
-      image: item.image === fallbackImage ? '' : item.image,
-      description: item.description || '',
-      phone: item.phone || ''
-    });
+  // Delete listing
+  const handleDeleteListing = async (id) => {
+    if (!user) return;
 
-    setImageFile(null);
-    setImagePreview(
-      item.image === fallbackImage ? '' : item.image
+    const confirmed = window.confirm(
+      'Are you sure you want to delete this listing? This action cannot be undone.'
     );
 
-    setEditingListingId(item.id);
-    setShowMyListings(false);
-    setShowForm(true);
-  };
+    if (!confirmed) return;
 
-  // Upload image to Supabase Storage
-  const uploadListingImage = async () => {
-    if (!imageFile) {
-      return form.image.trim() || null;
+    const { error } = await supabase
+      .from('listings')
+      .delete()
+      .eq('id', id)
+      .eq('seller_id', user.id);
+
+    if (error) {
+      alert('Could not delete listing: ' + error.message);
+      return;
     }
 
-    const fileExtension =
-      imageFile.name.split('.').pop()?.toLowerCase() || 'jpg';
+    setListings(prev =>
+      prev.filter(item => item.id !== id)
+    );
 
-    const filePath =
-      `${user.id}/${Date.now()}-${Math.random()
-        .toString(36)
-        .slice(2)}.${fileExtension}`;
-
-    const { error } = await supabase.storage
-      .from('listing-images')
-      .upload(filePath, imageFile, {
-        cacheControl: '3600',
-        upsert: false,
-        contentType: imageFile.type
-      });
-
-    if (error) throw error;
-
-    const { data } = supabase.storage
-      .from('listing-images')
-      .getPublicUrl(filePath);
-
-    return data.publicUrl;
+    alert('Listing deleted successfully!');
   };
-          <div className="listing-grid">
+
+  // Open profile editor
+  const openProfileEditor = () => {
+    setProfileForm({
+      full_name:
+        profile?.full_name || user?.user_metadata?.full_name || '',
+      university:
+        profile?.university || user?.user_metadata?.university || '',
+      whatsapp:
+        profile?.whatsapp || user?.user_metadata?.whatsapp || ''
+    });
+
+    setEditProfile(true);
+  };
+
+  // Save profile
+  const handleProfileSave = async (e) => {
+    e.preventDefault();
+
+    if (!user) return;
+
+    setSavingProfile(true);
+
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .upsert({
+          id: user.id,
+          full_name: profileForm.full_name.trim(),
+          university: profileForm.university.trim(),
+          whatsapp: profileForm.whatsapp.trim()
+        }, {
+          onConflict: 'id'
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      setProfile(data);
+      setEditProfile(false);
+
+      alert('Profile updated successfully!');
+    } catch (error) {
+      console.error('Profile update error:', error);
+      alert('Could not update profile: ' + error.message);
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const formatPrice = price =>
+    '₦' + Number(price).toLocaleString('en-NG');
+
+  return (
+    <div className="app">
+
+      {/* Navigation */}
+      <header className="navbar">
+        <a href="#" className="logo">
+          Campus<span>Plug</span><b>.</b>
+        </a>
+
+        <nav className={mobileMenu ? 'nav-links open' : 'nav-links'}>
+          <a href="#marketplace">Marketplace</a>
+          <a href="#categories">Categories</a>
+          <a href="#about">About</a>
+        </nav>
+
+        <div className="nav-actions">
+          {user ? (
+            <>
+              <button
+                className="outline-button"
+                onClick={() => {
+                  setShowMyListings(true);
+                  setMobileMenu(false);
+                }}
+              >
+                <List size={17} /> My Listings
+              </button>
+
+              <button
+                className="outline-button"
+                onClick={() => {
+                  setShowProfile(true);
+                  setEditProfile(false);
+                }}
+              >
+                <User size={17} /> My Profile
+              </button>
+
+              <button
+                className="outline-button"
+                onClick={async () => {
+                  await supabase.auth.signOut();
+                  setUser(null);
+                  setProfile(null);
+                  setShowProfile(false);
+                  setShowMyListings(false);
+                  setEditProfile(false);
+                }}
+              >
+                Log out
+              </button>
+            </>
+          ) : (
+            <button
+              className="outline-button"
+              onClick={() => setShowAuth(true)}
+            >
+              Sign up / Log in
+            </button>
+          )}
+
+          <button
+            className="sell-button"
+            onClick={openNewListing}
+          >
+            <Plus size={18} /> Sell an item
+          </button>
+
+          <button
+            className="menu-button"
+            onClick={() => setMobileMenu(!mobileMenu)}
+          >
+            {mobileMenu ? <X /> : <Menu />}
+          </button>
+        </div>
+      </header>
+
+      <main>
+
+        {/* Hero */}
+        <section className="hero">
+          <div className="hero-content">
+            <span className="eyebrow">
+              THE STUDENT MARKETPLACE
+            </span>
+
+            <h1>
+              Your Campus.<br />
+              Your <span>Marketplace.</span>
+            </h1>
+
+            <p>
+              Buy, sell and discover everything you need
+              around your campus. All in one place.
+            </p>
+
+            <a href="#marketplace" className="hero-button">
+              Explore marketplace <ArrowUpRight size={18} />
+            </a>
+
+            <div className="hero-location">
+              <MapPin size={16} />
+              Starting at ABU Zaria, Samaru
+            </div>
+          </div>
+
+          <div className="hero-decoration">
+            <div className="hero-card">
+              <ShoppingBag size={48} />
+              <h3>Campus life, simplified.</h3>
+              <p>Find what you need. Sell what you don't.</p>
+              <span>✳ CampusPlug</span>
+            </div>
+          </div>
+        </section>
+
+        {/* Categories */}
+        <section className="categories-section" id="categories">
+          <div className="section-heading">
+            <div>
+              <span className="eyebrow">DISCOVER</span>
+              <h2>Explore categories</h2>
+            </div>
+          </div>
+
+          <div className="category-list">
+            {categories.map(category => {
+              const Icon = category.icon;
+
+              return (
+                <button
+                  key={category.name}
+                  className={
+                    activeCategory === category.name
+                      ? 'category active'
+                      : 'category'
+                  }
+                  onClick={() => setActiveCategory(category.name)}
+                >
+                  <Icon size={19} />
+                  {category.name}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Marketplace */}
+        <section className="marketplace-section" id="marketplace">
+          <div className="marketplace-heading">
+            <div>
+              <span className="eyebrow">CAMPUS MARKETPLACE</span>
+              <h2>Find your next deal.</h2>
+              <p>Discover items and services from fellow students.</p>
+            </div>
+
+            <button
+              className="outline-button"
+              onClick={openNewListing}
+            >
+              <Plus size={17} /> Post a listing
+            </button>
+          </div>
+
+          <div className="search-box">
+            <Search size={20} />
+            <input
+              type="text"
+              placeholder="Search books, gadgets, food..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+            />
+          </div>          <div className="listing-grid">
             {filteredListings.map(item => (
               <article className="listing-card" key={item.id}>
                 <div className="listing-image">
@@ -853,8 +920,7 @@ function App() {
 
           </div>
         </div>
-      )}
-      {/* Profile Modal */}
+      )}      {/* Profile Modal */}
       {showProfile && user && (
         <div className="modal-overlay">
           <div className="listing-modal">
