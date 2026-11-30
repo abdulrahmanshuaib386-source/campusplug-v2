@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import Auth from './Auth';
+
 import {
   Search, Plus, MapPin, MessageCircle,
   ArrowUpRight, ShoppingBag, Home,
@@ -84,14 +85,21 @@ function App() {
   const [listings, setListings] = useState(initialListings);
   const [activeCategory, setActiveCategory] = useState('All');
   const [search, setSearch] = useState('');
+
   const [showForm, setShowForm] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
-
   const [showAuth, setShowAuth] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
+  const [editProfile, setEditProfile] = useState(false);
 
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
+
+  const [profileForm, setProfileForm] = useState({
+    full_name: '',
+    university: '',
+    whatsapp: ''
+  });
 
   const [form, setForm] = useState({
     title: '',
@@ -167,12 +175,15 @@ function App() {
             category: item.category,
             location: item.location,
             seller: 'Student',
-            image: item.image_url || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600',
+            image: item.image_url ||
+              'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600',
             description: item.description,
             phone: item.whatsapp
           }));
 
           setListings(formattedListings);
+        } else {
+          setListings([]);
         }
       } catch (error) {
         console.error('Could not load listings:', error.message);
@@ -231,7 +242,8 @@ function App() {
         category: data.category,
         location: data.location,
         seller: 'Student',
-        image: data.image_url || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600',
+        image: data.image_url ||
+          'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600',
         description: data.description,
         phone: data.whatsapp
       };
@@ -255,6 +267,51 @@ function App() {
       console.error('Listing error:', error);
       alert('Could not publish listing: ' + error.message);
     }
+  };
+
+  // Save edited profile to Supabase
+  const handleProfileSave = async (e) => {
+    e.preventDefault();
+
+    if (!user) return;
+
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .upsert({
+          id: user.id,
+          full_name: profileForm.full_name.trim(),
+          university: profileForm.university.trim(),
+          whatsapp: profileForm.whatsapp.trim()
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      setProfile(data);
+      setEditProfile(false);
+
+      alert('Profile updated successfully!');
+
+    } catch (error) {
+      console.error('Profile update error:', error);
+      alert('Could not update profile: ' + error.message);
+    }
+  };
+
+  // Open profile editor with current information
+  const openProfileEditor = () => {
+    setProfileForm({
+      full_name:
+        profile?.full_name || user.user_metadata?.full_name || '',
+      university:
+        profile?.university || user.user_metadata?.university || '',
+      whatsapp:
+        profile?.whatsapp || user.user_metadata?.whatsapp || ''
+    });
+
+    setEditProfile(true);
   };
 
   const formatPrice = (price) =>
@@ -281,7 +338,10 @@ function App() {
             <>
               <button
                 className="outline-button"
-                onClick={() => setShowProfile(true)}
+                onClick={() => {
+                  setShowProfile(true);
+                  setEditProfile(false);
+                }}
               >
                 <User size={17} /> My Profile
               </button>
@@ -293,6 +353,7 @@ function App() {
                   setUser(null);
                   setProfile(null);
                   setShowProfile(false);
+                  setEditProfile(false);
                 }}
               >
                 Log out
@@ -597,44 +658,59 @@ function App() {
 
             <button
               className="close-modal"
-              onClick={() => setShowProfile(false)}
+              onClick={() => {
+                setShowProfile(false);
+                setEditProfile(false);
+              }}
             >
               <X />
             </button>
 
             <span className="eyebrow">CAMPUSPLUG ACCOUNT</span>
 
-            <h2>My Profile</h2>
+            <h2>{editProfile ? 'Edit Profile' : 'My Profile'}</h2>
 
-            <div style={{ marginTop: '25px' }}>
+            {editProfile ? (
 
-              <p><strong>Full name</strong></p>
-              <p>{profile?.full_name || user.user_metadata?.full_name || 'Not provided'}</p>
+              <form onSubmit={handleProfileSave}>
 
-              <p><strong>Email address</strong></p>
-              <p>{user.email || 'Not available'}</p>
+                <label>Full name</label>
+                <input
+                  required
+                  value={profileForm.full_name}
+                  onChange={e =>
+                    setProfileForm({
+                      ...profileForm,
+                      full_name: e.target.value
+                    })
+                  }
+                />
 
-              <p><strong>University</strong></p>
-              <p>{profile?.university || user.user_metadata?.university || 'Not provided'}</p>
+                <label>Email address</label>
+                <input
+                  value={user.email || ''}
+                  disabled
+                />
 
-              <p><strong>WhatsApp number</strong></p>
-              <p>{profile?.whatsapp || user.user_metadata?.whatsapp || 'Not provided'}</p>
+                <label>University</label>
+                <input
+                  required
+                  value={profileForm.university}
+                  onChange={e =>
+                    setProfileForm({
+                      ...profileForm,
+                      university: e.target.value
+                    })
+                  }
+                />
 
-            </div>
-
-            <button
-              className="submit-button"
-              onClick={() => setShowProfile(false)}
-            >
-              Close Profile
-            </button>
-
-          </div>
-        </div>
-      )}
-
-    </div>
-  );
-}
-
-export default App;
+                <label>WhatsApp number</label>
+                <input
+                  required
+                  value={profileForm.whatsapp}
+                  onChange={e =>
+                    setProfileForm({
+                      ...profileForm,
+                      whatsapp: e.target.value
+                    })
+                 
