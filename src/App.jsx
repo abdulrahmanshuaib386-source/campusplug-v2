@@ -163,7 +163,66 @@ function App() {
     return matchesCategory && matchesSearch;
   });
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
+  e.preventDefault();
+
+  if (!user) {
+    alert('Please sign up or log in before posting a listing.');
+    setShowAuth(true);
+    return;
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from('listings')
+      .insert({
+        seller_id: user.id,
+        title: form.title,
+        description: form.description,
+        category: form.category,
+        price: Number(form.price),
+        location: form.location,
+        whatsapp: form.phone,
+        image_url: form.image || null,
+        status: 'active'
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    const newListing = {
+      id: data.id,
+      title: data.title,
+      price: data.price,
+      category: data.category,
+      location: data.location,
+      seller: 'Student',
+      image: data.image_url || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600',
+      description: data.description,
+      phone: data.whatsapp
+    };
+
+    setListings(prev => [newListing, ...prev]);
+    setShowForm(false);
+
+    setForm({
+      title: '',
+      price: '',
+      category: 'Books',
+      location: 'ABU Samaru',
+      image: '',
+      description: '',
+      phone: ''
+    });
+
+    alert('Your listing has been published successfully!');
+
+  } catch (error) {
+    console.error('Listing error:', error);
+    alert('Could not publish listing: ' + error.message);
+  }
+};
     e.preventDefault();
 
     const newListing = {
