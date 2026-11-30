@@ -481,7 +481,15 @@ useEffect(() => {
       )}
 
     </div>
+        {showAuth && (
+        <Auth
+          onClose={() => setShowAuth(false)}
+          onAuthSuccess={() => setShowAuth(false)}
+        />
+      )}
+    </div>
   );
+});
 }
 
 export default App;
