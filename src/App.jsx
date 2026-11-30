@@ -716,43 +716,42 @@ function App() {
             </form>
           </div>
         </div>
-      )}
+      {myListings.length === 0 ? (
+  <div className="empty-state">
+    <ShoppingBag size={35} />
+    <h3>No listings yet</h3>
+    <p>Your published listings will appear here.</p>
 
-      {/* My Listings window */}
-      {showMyListings && user && (
-        <div className="modal-overlay">
-          <div className="listing-modal">
+    <button
+      className="submit-button"
+      onClick={() => {
+        setShowMyListings(false);
+        openNewListing();
+      }}
+    >
+      Post Your First Listing
+    </button>
+  </div>
+) : (
+  <div className="my-listings-grid">
+    {myListings.map((item) => (
+      <div className="my-listing-card" key={item.id}>
+        <h3>{item.title}</h3>
+        <p>₦{Number(item.price).toLocaleString()}</p>
 
-            <button
-              className="close-modal"
-              onClick={() => setShowMyListings(false)}
-            >
-              <X />
-            </button>
+        <div className="listing-actions">
+          <button onClick={() => handleEditListing(item)}>
+            Edit
+          </button>
 
-            <span className="eyebrow">SELLER DASHBOARD</span>
-            <h2>My Listings</h2>
-
-            <p>
-              Manage the products and services you've posted.
-            </p>
-
-            {myListings.length === 0 ? (
-              <div className="empty-state">
-                <ShoppingBag size={35} />
-                <h3>No listings yet</h3>
-                <p>Your published listings will appear here.</p>
-
-                <button
-                  className="submit-button"
-   onClick={openProfileEditor}
-                >
-                  Edit Profile
-                </button>
-
-              </div>
-
-            )}
+          <button onClick={() => handleDeleteListing(item.id)}>
+            Delete
+          </button>
+        </div>
+      </div>
+    ))}
+  </div>
+)}
 
           </div>
         </div>
