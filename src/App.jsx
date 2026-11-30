@@ -1,0 +1,417 @@
+import React, { useState } from 'react';
+import {
+  Search, Plus, MapPin, MessageCircle,
+  ArrowUpRight, ShoppingBag, Home,
+  Utensils, Laptop, BookOpen, Wrench,
+  X, Menu
+} from 'lucide-react';
+
+const categories = [
+  { name: 'All', icon: ShoppingBag },
+  { name: 'Books', icon: BookOpen },
+  { name: 'Gadgets', icon: Laptop },
+  { name: 'Accommodation', icon: Home },
+  { name: 'Food', icon: Utensils },
+  { name: 'Services', icon: Wrench }
+];
+
+const initialListings = [
+  {
+    id: 1,
+    title: 'Engineering Mathematics Textbook',
+    price: 4500,
+    category: 'Books',
+    location: 'ABU Samaru',
+    seller: 'Ibrahim',
+    image: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=600',
+    description: 'Clean textbook, still in excellent condition.'
+  },
+  {
+    id: 2,
+    title: 'Oraimo Wireless Earbuds',
+    price: 12000,
+    category: 'Gadgets',
+    location: 'Samaru',
+    seller: 'Daniel',
+    image: 'https://images.unsplash.com/photo-1606220945770-b5b6c2c55bf1?w=600',
+    description: 'Working perfectly. Comes with charging case.'
+  },
+  {
+    id: 3,
+    title: 'Affordable Student Apartment',
+    price: 180000,
+    category: 'Accommodation',
+    location: 'Samaru',
+    seller: 'Musa',
+    image: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=600',
+    description: 'Spacious room close to campus.'
+  },
+  {
+    id: 4,
+    title: 'Homemade Jollof Rice',
+    price: 1500,
+    category: 'Food',
+    location: 'ABU Main Campus',
+    seller: 'Zainab',
+    image: 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=600',
+    description: 'Freshly prepared and available for delivery.'
+  },
+  {
+    id: 5,
+    title: 'Graphic Design Services',
+    price: 3000,
+    category: 'Services',
+    location: 'Samaru',
+    seller: 'Creative Hub',
+    image: 'https://images.unsplash.com/photo-1626785774573-4b799315345d?w=600',
+    description: 'Professional flyers, logos and social media designs.'
+  },
+  {
+    id: 6,
+    title: 'HP Laptop',
+    price: 185000,
+    category: 'Gadgets',
+    location: 'ABU Zaria',
+    seller: 'Abdullahi',
+    image: 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=600',
+    description: 'Good condition. Suitable for students.'
+  }
+];
+
+function App() {
+  const [listings, setListings] = useState(initialListings);
+  const [activeCategory, setActiveCategory] = useState('All');
+  const [search, setSearch] = useState('');
+  const [showForm, setShowForm] = useState(false);
+  const [mobileMenu, setMobileMenu] = useState(false);
+
+  const [form, setForm] = useState({
+    title: '',
+    price: '',
+    category: 'Books',
+    location: 'ABU Samaru',
+    image: '',
+    description: '',
+    phone: ''
+  });
+
+  const filteredListings = listings.filter(item => {
+    const matchesCategory =
+      activeCategory === 'All' || item.category === activeCategory;
+
+    const matchesSearch =
+      item.title.toLowerCase().includes(search.toLowerCase()) ||
+      item.category.toLowerCase().includes(search.toLowerCase()) ||
+      item.location.toLowerCase().includes(search.toLowerCase());
+
+    return matchesCategory && matchesSearch;
+  });
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+
+    const newListing = {
+      ...form,
+      id: Date.now(),
+      price: Number(form.price),
+      seller: 'Student',
+      image: form.image || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600'
+    };
+
+    setListings([newListing, ...listings]);
+    setShowForm(false);
+
+    setForm({
+      title: '',
+      price: '',
+      category: 'Books',
+      location: 'ABU Samaru',
+      image: '',
+      description: '',
+      phone: ''
+    });
+  };
+
+  const formatPrice = (price) =>
+    '₦' + Number(price).toLocaleString('en-NG');
+
+  return (
+    <div className="app">
+
+      <header className="navbar">
+        <a href="#" className="logo">
+          Campus<span>Plug</span><b>.</b>
+        </a>
+
+        <nav className={mobileMenu ? 'nav-links open' : 'nav-links'}>
+          <a href="#marketplace">Marketplace</a>
+          <a href="#categories">Categories</a>
+          <a href="#about">About</a>
+        </nav>
+
+        <div className="nav-actions">
+          <button
+            className="sell-button"
+            onClick={() => setShowForm(true)}
+          >
+            <Plus size={18} /> Sell an item
+          </button>
+
+          <button
+            className="menu-button"
+            onClick={() => setMobileMenu(!mobileMenu)}
+          >
+            {mobileMenu ? <X /> : <Menu />}
+          </button>
+        </div>
+      </header>
+
+      <main>
+
+        <section className="hero">
+          <div className="hero-content">
+            <span className="eyebrow">
+              THE STUDENT MARKETPLACE
+            </span>
+
+            <h1>
+              Your Campus.<br />
+              Your <span>Marketplace.</span>
+            </h1>
+
+            <p>
+              Buy, sell and discover everything you need
+              around your campus. All in one place.
+            </p>
+
+            <a href="#marketplace" className="hero-button">
+              Explore marketplace <ArrowUpRight size={18} />
+            </a>
+
+            <div className="hero-location">
+              <MapPin size={16} />
+              Starting at ABU Zaria, Samaru
+            </div>
+          </div>
+
+          <div className="hero-decoration">
+            <div className="hero-card">
+              <ShoppingBag size={48} />
+              <h3>Campus life, simplified.</h3>
+              <p>Find what you need. Sell what you don't.</p>
+              <span>✳ CampusPlug</span>
+            </div>
+          </div>
+        </section>
+
+        <section className="categories-section" id="categories">
+          <div className="section-heading">
+            <div>
+              <span className="eyebrow">DISCOVER</span>
+              <h2>Explore categories</h2>
+            </div>
+          </div>
+
+          <div className="category-list">
+            {categories.map(category => {
+              const Icon = category.icon;
+
+              return (
+                <button
+                  key={category.name}
+                  className={
+                    activeCategory === category.name
+                      ? 'category active'
+                      : 'category'
+                  }
+                  onClick={() => setActiveCategory(category.name)}
+                >
+                  <Icon size={19} />
+                  {category.name}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="marketplace-section" id="marketplace">
+          <div className="marketplace-heading">
+            <div>
+              <span className="eyebrow">CAMPUS MARKETPLACE</span>
+              <h2>Find your next deal.</h2>
+              <p>Discover items and services from fellow students.</p>
+            </div>
+
+            <button
+              className="outline-button"
+              onClick={() => setShowForm(true)}
+            >
+              <Plus size={17} /> Post a listing
+            </button>
+          </div>
+
+          <div className="search-box">
+            <Search size={20} />
+            <input
+              type="text"
+              placeholder="Search books, gadgets, food..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+            />
+          </div>
+
+          <div className="listing-grid">
+            {filteredListings.map(item => (
+              <article className="listing-card" key={item.id}>
+                <div className="listing-image">
+                  <img src={item.image} alt={item.title} />
+                  <span className="listing-category">
+                    {item.category}
+                  </span>
+                </div>
+
+                <div className="listing-details">
+                  <h3>{item.title}</h3>
+                  <strong>{formatPrice(item.price)}</strong>
+
+                  <div className="listing-location">
+                    <MapPin size={14} />
+                    {item.location}
+                  </div>
+
+                  <p>{item.description}</p>
+
+                  <a
+                    className="contact-button"
+                    href={`https://wa.me/${String(item.phone || '').replace(/\D/g, '')}?text=${encodeURIComponent(`Hello, I'm interested in your listing: ${item.title}`)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <MessageCircle size={17} />
+                    Contact seller
+                  </a>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          {filteredListings.length === 0 && (
+            <div className="empty-state">
+              <Search size={35} />
+              <h3>No listings found</h3>
+              <p>Try another search or select a different category.</p>
+            </div>
+          )}
+        </section>
+
+        <section className="sell-banner" id="about">
+          <div>
+            <span className="eyebrow">GOT SOMETHING TO SELL?</span>
+            <h2>Your next customer might be on campus.</h2>
+            <p>Put your products and services in front of students.</p>
+          </div>
+
+          <button
+            className="sell-button light"
+            onClick={() => setShowForm(true)}
+          >
+            Start selling <ArrowUpRight size={18} />
+          </button>
+        </section>
+
+      </main>
+
+      <footer>
+        <a href="#" className="logo">
+          Campus<span>Plug</span><b>.</b>
+        </a>
+        <p>Your campus. Your marketplace.</p>
+        <small>© 2026 CampusPlug. Built for students.</small>
+      </footer>
+
+      {showForm && (
+        <div className="modal-overlay">
+          <div className="listing-modal">
+            <button
+              className="close-modal"
+              onClick={() => setShowForm(false)}
+            >
+              <X />
+            </button>
+
+            <span className="eyebrow">SELL ON CAMPUSPLUG</span>
+            <h2>Create a listing</h2>
+            <p>Tell students what you have to offer.</p>
+
+            <form onSubmit={handleSubmit}>
+              <label>Item or service name</label>
+              <input
+                required
+                placeholder="e.g. Samsung Galaxy phone"
+                value={form.title}
+                onChange={e => setForm({...form, title: e.target.value})}
+              />
+
+              <label>Price (₦)</label>
+              <input
+                required
+                type="number"
+                min="1"
+                placeholder="e.g. 25000"
+                value={form.price}
+                onChange={e => setForm({...form, price: e.target.value})}
+              />
+
+              <label>Category</label>
+              <select
+                value={form.category}
+                onChange={e => setForm({...form, category: e.target.value})}
+              >
+                {categories.filter(c => c.name !== 'All').map(c => (
+                  <option key={c.name}>{c.name}</option>
+                ))}
+              </select>
+
+              <label>Campus location</label>
+              <input
+                required
+                value={form.location}
+                onChange={e => setForm({...form, location: e.target.value})}
+              />
+
+              <label>WhatsApp number (with country code)</label>
+              <input
+                required
+                placeholder="2348012345678"
+                value={form.phone}
+                onChange={e => setForm({...form, phone: e.target.value})}
+              />
+
+              <label>Image URL (optional)</label>
+              <input
+                placeholder="Paste an image link"
+                value={form.image}
+                onChange={e => setForm({...form, image: e.target.value})}
+              />
+
+              <label>Description</label>
+              <textarea
+                required
+                placeholder="Describe your item or service..."
+                value={form.description}
+                onChange={e => setForm({...form, description: e.target.value})}
+              />
+
+              <button className="submit-button" type="submit">
+                Publish listing <ArrowUpRight size={18} />
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}
+
+export default App;
