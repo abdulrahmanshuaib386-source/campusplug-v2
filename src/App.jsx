@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { supabase } from './supabase';
+import { supabase } from '../lib/supabase.js';
 import {
   Search, Plus, MapPin, MessageCircle,
   ArrowUpRight, ShoppingBag, Home,
