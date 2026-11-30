@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
-import {
 import Auth from './Auth';
+import {
   Search, Plus, MapPin, MessageCircle,
   ArrowUpRight, ShoppingBag, Home,
   Utensils, Laptop, BookOpen, Wrench,
@@ -86,23 +86,9 @@ function App() {
   const [search, setSearch] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
-const [showAuth, setShowAuth] = useState(false);
-const [user, setUser] = useState(null);
-useEffect(() => {
-  if (!supabase) return;
+  const [showAuth, setShowAuth] = useState(false);
+  const [user, setUser] = useState(null);
 
-  supabase.auth.getSession().then(({ data }) => {
-    setUser(data.session?.user || null);
-  });
-
-  const { data: listener } = supabase.auth.onAuthStateChange(
-    (_event, session) => {
-      setUser(session?.user || null);
-    }
-  );
-
-  return () => listener.subscription.unsubscribe();
-}, []);
   const [form, setForm] = useState({
     title: '',
     price: '',
@@ -112,41 +98,59 @@ useEffect(() => {
     description: '',
     phone: ''
   });
-useEffect(() => {
-  const fetchListings = async () => {
+
+  useEffect(() => {
     if (!supabase) return;
 
-    try {
-      const { data, error } = await supabase
-        .from('listings')
-        .select('*')
-        .eq('status', 'active')
-        .order('created_at', { ascending: false });
+    supabase.auth.getSession().then(({ data }) => {
+      setUser(data.session?.user || null);
+    });
 
-      if (error) throw error;
-
-      if (data && data.length > 0) {
-        const formattedListings = data.map(item => ({
-          id: item.id,
-          title: item.title,
-          price: item.price,
-          category: item.category,
-          location: item.location,
-          seller: 'Student',
-          image: item.image_url || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600',
-          description: item.description,
-          phone: item.whatsapp
-        }));
-
-        setListings(formattedListings);
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        setUser(session?.user || null);
       }
-    } catch (error) {
-      console.error('Could not load listings:', error.message);
-    }
-  };
+    );
 
-  fetchListings();
-}, []);
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    const fetchListings = async () => {
+      if (!supabase) return;
+
+      try {
+        const { data, error } = await supabase
+          .from('listings')
+          .select('*')
+          .eq('status', 'active')
+          .order('created_at', { ascending: false });
+
+        if (error) throw error;
+
+        if (data && data.length > 0) {
+          const formattedListings = data.map(item => ({
+            id: item.id,
+            title: item.title,
+            price: item.price,
+            category: item.category,
+            location: item.location,
+            seller: 'Student',
+            image: item.image_url || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600',
+            description: item.description,
+            phone: item.whatsapp
+          }));
+
+          setListings(formattedListings);
+        }
+      } catch (error) {
+        console.error('Could not load listings:', error.message);
+      }
+    };
+
+    fetchListings();
+  }, []);
+
   const filteredListings = listings.filter(item => {
     const matchesCategory =
       activeCategory === 'All' || item.category === activeCategory;
@@ -202,25 +206,27 @@ useEffect(() => {
         </nav>
 
         <div className="nav-actions">
+
+          {user ? (
+            <button
+              className="outline-button"
+              onClick={async () => {
+                await supabase.auth.signOut();
+                setUser(null);
+              }}
+            >
+              Log out
+            </button>
+          ) : (
+            <button
+              className="outline-button"
+              onClick={() => setShowAuth(true)}
+            >
+              Sign up / Log in
+            </button>
+          )}
+
           <button
-{user ? (
-  <button
-    className="outline-button"
-    onClick={async () => {
-      await supabase.auth.signOut();
-      setUser(null);
-    }}
-  >
-    Log out
-  </button>
-) : (
-  <button
-    className="outline-button"
-    onClick={() => setShowAuth(true)}
-  >
-    Sign up / Log in
-  </button>
-)}
             className="sell-button"
             onClick={() => setShowForm(true)}
           >
@@ -233,6 +239,7 @@ useEffect(() => {
           >
             {mobileMenu ? <X /> : <Menu />}
           </button>
+
         </div>
       </header>
 
@@ -480,16 +487,15 @@ useEffect(() => {
         </div>
       )}
 
-    </div>
-        {showAuth && (
+      {showAuth && (
         <Auth
           onClose={() => setShowAuth(false)}
           onAuthSuccess={() => setShowAuth(false)}
         />
       )}
+
     </div>
   );
-});
 }
 
 export default App;
