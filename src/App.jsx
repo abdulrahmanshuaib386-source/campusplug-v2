@@ -5,7 +5,7 @@ import {
   Search, Plus, MapPin, MessageCircle,
   ArrowUpRight, ShoppingBag, Home,
   Utensils, Laptop, BookOpen, Wrench,
-  X, Menu
+  X, Menu, User
 } from 'lucide-react';
 
 const categories = [
@@ -86,8 +86,12 @@ function App() {
   const [search, setSearch] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
+
   const [showAuth, setShowAuth] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
+
   const [user, setUser] = useState(null);
+  const [profile, setProfile] = useState(null);
 
   const [form, setForm] = useState({
     title: '',
@@ -99,33 +103,11 @@ function App() {
     phone: ''
   });
 
+  // Authentication and session tracking
   useEffect(() => {
     if (!supabase) return;
 
-    supabase.auth.getSession().then(({ data }) =>
-useEffect(() => {
-  const fetchProfile = async () => {
-    if (!user || !supabase) {
-      setProfile(null);
-      return;
-    }
-
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', user.id)
-      .maybeSingle();
-
-    if (error) {
-      console.error('Profile loading error:', error.message);
-      return;
-    }
-
-    setProfile(data);
-  };
-
-  fetchProfile();
-}, [user]); {
+    supabase.auth.getSession().then(({ data }) => {
       setUser(data.session?.user || null);
     });
 
@@ -138,6 +120,32 @@ useEffect(() => {
     return () => listener.subscription.unsubscribe();
   }, []);
 
+  // Fetch the logged-in student's profile
+  useEffect(() => {
+    const fetchProfile = async () => {
+      if (!user || !supabase) {
+        setProfile(null);
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      if (error) {
+        console.error('Profile loading error:', error.message);
+        return;
+      }
+
+      setProfile(data);
+    };
+
+    fetchProfile();
+  }, [user]);
+
+  // Fetch marketplace listings
   useEffect(() => {
     const fetchListings = async () => {
       if (!supabase) return;
@@ -174,6 +182,7 @@ useEffect(() => {
     fetchListings();
   }, []);
 
+  // Search and category filtering
   const filteredListings = listings.filter(item => {
     const matchesCategory =
       activeCategory === 'All' || item.category === activeCategory;
@@ -186,88 +195,66 @@ useEffect(() => {
     return matchesCategory && matchesSearch;
   });
 
+  // Publish listing to Supabase
   const handleSubmit = async (e) => {
-  e.preventDefault();
-
-  if (!user) {
-    alert('Please sign up or log in before posting a listing.');
-    setShowAuth(true);
-    return;
-  }
-
-  try {
-    const { data, error } = await supabase
-      .from('listings')
-      .insert({
-        seller_id: user.id,
-        title: form.title,
-        description: form.description,
-        category: form.category,
-        price: Number(form.price),
-        location: form.location,
-        whatsapp: form.phone,
-        image_url: form.image || null,
-        status: 'active'
-      })
-      .select()
-      .single();
-
-    if (error) throw error;
-
-    const newListing = {
-      id: data.id,
-      title: data.title,
-      price: data.price,
-      category: data.category,
-      location: data.location,
-      seller: 'Student',
-      image: data.image_url || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600',
-      description: data.description,
-      phone: data.whatsapp
-    };
-
-    setListings(prev => [newListing, ...prev]);
-    setShowForm(false);
-
-    setForm({
-      title: '',
-      price: '',
-      category: 'Books',
-      location: 'ABU Samaru',
-      image: '',
-      description: '',
-      phone: ''
-    });
-
-    alert('Your listing has been published successfully!');
-
-  } catch (error) {
-    console.error('Listing error:', error);
-    alert('Could not publish listing: ' + error.message);
-  }
-};
     e.preventDefault();
 
-    const newListing = {
-      ...form,
-      id: Date.now(),
-      price: Number(form.price),
-      seller: 'Student',
-      image: form.image || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600'
-    };
+    if (!user) {
+      alert('Please sign up or log in before posting a listing.');
+      setShowAuth(true);
+      return;
+    }
 
-    setListings([newListing, ...listings]);
-    setShowForm(false);
+    try {
+      const { data, error } = await supabase
+        .from('listings')
+        .insert({
+          seller_id: user.id,
+          title: form.title,
+          description: form.description,
+          category: form.category,
+          price: Number(form.price),
+          location: form.location,
+          whatsapp: form.phone,
+          image_url: form.image || null,
+          status: 'active'
+        })
+        .select()
+        .single();
 
-    setForm({
-      title: '',
-      price: '',
-      category: 'Books',
-      location: 'ABU Samaru',
-      image: '',
-      description: '',
-      phone: ''
-    });
+      if (error) throw error;
+
+      const newListing = {
+        id: data.id,
+        title: data.title,
+        price: data.price,
+        category: data.category,
+        location: data.location,
+        seller: 'Student',
+        image: data.image_url || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600',
+        description: data.description,
+        phone: data.whatsapp
+      };
+
+      setListings(prev => [newListing, ...prev]);
+      setShowForm(false);
+
+      setForm({
+        title: '',
+        price: '',
+        category: 'Books',
+        location: 'ABU Samaru',
+        image: '',
+        description: '',
+        phone: ''
+      });
+
+      alert('Your listing has been published successfully!');
+
+    } catch (error) {
+      console.error('Listing error:', error);
+      alert('Could not publish listing: ' + error.message);
+    }
   };
 
   const formatPrice = (price) =>
@@ -277,6 +264,7 @@ useEffect(() => {
     <div className="app">
 
       <header className="navbar">
+
         <a href="#" className="logo">
           Campus<span>Plug</span><b>.</b>
         </a>
@@ -290,15 +278,26 @@ useEffect(() => {
         <div className="nav-actions">
 
           {user ? (
-            <button
-              className="outline-button"
-              onClick={async () => {
-                await supabase.auth.signOut();
-                setUser(null);
-              }}
-            >
-              Log out
-            </button>
+            <>
+              <button
+                className="outline-button"
+                onClick={() => setShowProfile(true)}
+              >
+                <User size={17} /> My Profile
+              </button>
+
+              <button
+                className="outline-button"
+                onClick={async () => {
+                  await supabase.auth.signOut();
+                  setUser(null);
+                  setProfile(null);
+                  setShowProfile(false);
+                }}
+              >
+                Log out
+              </button>
+            </>
           ) : (
             <button
               className="outline-button"
@@ -329,6 +328,7 @@ useEffect(() => {
 
         <section className="hero">
           <div className="hero-content">
+
             <span className="eyebrow">
               THE STUDENT MARKETPLACE
             </span>
@@ -351,6 +351,7 @@ useEffect(() => {
               <MapPin size={16} />
               Starting at ABU Zaria, Samaru
             </div>
+
           </div>
 
           <div className="hero-decoration">
@@ -364,6 +365,7 @@ useEffect(() => {
         </section>
 
         <section className="categories-section" id="categories">
+
           <div className="section-heading">
             <div>
               <span className="eyebrow">DISCOVER</span>
@@ -391,9 +393,11 @@ useEffect(() => {
               );
             })}
           </div>
+
         </section>
 
         <section className="marketplace-section" id="marketplace">
+
           <div className="marketplace-heading">
             <div>
               <span className="eyebrow">CAMPUS MARKETPLACE</span>
@@ -422,6 +426,7 @@ useEffect(() => {
           <div className="listing-grid">
             {filteredListings.map(item => (
               <article className="listing-card" key={item.id}>
+
                 <div className="listing-image">
                   <img src={item.image} alt={item.title} />
                   <span className="listing-category">
@@ -450,6 +455,7 @@ useEffect(() => {
                     Contact seller
                   </a>
                 </div>
+
               </article>
             ))}
           </div>
@@ -461,9 +467,11 @@ useEffect(() => {
               <p>Try another search or select a different category.</p>
             </div>
           )}
+
         </section>
 
         <section className="sell-banner" id="about">
+
           <div>
             <span className="eyebrow">GOT SOMETHING TO SELL?</span>
             <h2>Your next customer might be on campus.</h2>
@@ -476,6 +484,7 @@ useEffect(() => {
           >
             Start selling <ArrowUpRight size={18} />
           </button>
+
         </section>
 
       </main>
@@ -488,9 +497,11 @@ useEffect(() => {
         <small>© 2026 CampusPlug. Built for students.</small>
       </footer>
 
+      {/* Listing form */}
       {showForm && (
         <div className="modal-overlay">
           <div className="listing-modal">
+
             <button
               className="close-modal"
               onClick={() => setShowForm(false)}
@@ -503,6 +514,7 @@ useEffect(() => {
             <p>Tell students what you have to offer.</p>
 
             <form onSubmit={handleSubmit}>
+
               <label>Item or service name</label>
               <input
                 required
@@ -564,16 +576,61 @@ useEffect(() => {
               <button className="submit-button" type="submit">
                 Publish listing <ArrowUpRight size={18} />
               </button>
+
             </form>
           </div>
         </div>
       )}
 
+      {/* Authentication window */}
       {showAuth && (
         <Auth
           onClose={() => setShowAuth(false)}
           onAuthSuccess={() => setShowAuth(false)}
         />
+      )}
+
+      {/* Student profile window */}
+      {showProfile && user && (
+        <div className="modal-overlay">
+          <div className="listing-modal">
+
+            <button
+              className="close-modal"
+              onClick={() => setShowProfile(false)}
+            >
+              <X />
+            </button>
+
+            <span className="eyebrow">CAMPUSPLUG ACCOUNT</span>
+
+            <h2>My Profile</h2>
+
+            <div style={{ marginTop: '25px' }}>
+
+              <p><strong>Full name</strong></p>
+              <p>{profile?.full_name || user.user_metadata?.full_name || 'Not provided'}</p>
+
+              <p><strong>Email address</strong></p>
+              <p>{user.email || 'Not available'}</p>
+
+              <p><strong>University</strong></p>
+              <p>{profile?.university || user.user_metadata?.university || 'Not provided'}</p>
+
+              <p><strong>WhatsApp number</strong></p>
+              <p>{profile?.whatsapp || user.user_metadata?.whatsapp || 'Not provided'}</p>
+
+            </div>
+
+            <button
+              className="submit-button"
+              onClick={() => setShowProfile(false)}
+            >
+              Close Profile
+            </button>
+
+          </div>
+        </div>
       )}
 
     </div>
