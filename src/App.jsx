@@ -88,6 +88,21 @@ function App() {
   const [mobileMenu, setMobileMenu] = useState(false);
 const [showAuth, setShowAuth] = useState(false);
 const [user, setUser] = useState(null);
+useEffect(() => {
+  if (!supabase) return;
+
+  supabase.auth.getSession().then(({ data }) => {
+    setUser(data.session?.user || null);
+  });
+
+  const { data: listener } = supabase.auth.onAuthStateChange(
+    (_event, session) => {
+      setUser(session?.user || null);
+    }
+  );
+
+  return () => listener.subscription.unsubscribe();
+}, []);
   const [form, setForm] = useState({
     title: '',
     price: '',
