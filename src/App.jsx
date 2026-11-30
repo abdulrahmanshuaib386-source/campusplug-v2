@@ -18,71 +18,11 @@ const categories = [
   { name: 'Services', icon: Wrench }
 ];
 
-const initialListings = [
-  {
-    id: 1,
-    title: 'Engineering Mathematics Textbook',
-    price: 4500,
-    category: 'Books',
-    location: 'ABU Samaru',
-    seller: 'Ibrahim',
-    image: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=600',
-    description: 'Clean textbook, still in excellent condition.'
-  },
-  {
-    id: 2,
-    title: 'Oraimo Wireless Earbuds',
-    price: 12000,
-    category: 'Gadgets',
-    location: 'Samaru',
-    seller: 'Daniel',
-    image: 'https://images.unsplash.com/photo-1606220945770-b5b6c2c55bf1?w=600',
-    description: 'Working perfectly. Comes with charging case.'
-  },
-  {
-    id: 3,
-    title: 'Affordable Student Apartment',
-    price: 180000,
-    category: 'Accommodation',
-    location: 'Samaru',
-    seller: 'Musa',
-    image: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=600',
-    description: 'Spacious room close to campus.'
-  },
-  {
-    id: 4,
-    title: 'Homemade Jollof Rice',
-    price: 1500,
-    category: 'Food',
-    location: 'ABU Main Campus',
-    seller: 'Zainab',
-    image: 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=600',
-    description: 'Freshly prepared and available for delivery.'
-  },
-  {
-    id: 5,
-    title: 'Graphic Design Services',
-    price: 3000,
-    category: 'Services',
-    location: 'Samaru',
-    seller: 'Creative Hub',
-    image: 'https://images.unsplash.com/photo-1626785774573-4b799315345d?w=600',
-    description: 'Professional flyers, logos and social media designs.'
-  },
-  {
-    id: 6,
-    title: 'HP Laptop',
-    price: 185000,
-    category: 'Gadgets',
-    location: 'ABU Zaria',
-    seller: 'Abdullahi',
-    image: 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=600',
-    description: 'Good condition. Suitable for students.'
-  }
-];
+const fallbackImage =
+  'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600';
 
 function App() {
-  const [listings, setListings] = useState(initialListings);
+  const [listings, setListings] = useState([]);
   const [activeCategory, setActiveCategory] = useState('All');
   const [search, setSearch] = useState('');
 
@@ -94,6 +34,7 @@ function App() {
 
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
+  const [savingProfile, setSavingProfile] = useState(false);
 
   const [profileForm, setProfileForm] = useState({
     full_name: '',
@@ -111,7 +52,7 @@ function App() {
     phone: ''
   });
 
-  // Authentication and session tracking
+  // Track authentication
   useEffect(() => {
     if (!supabase) return;
 
@@ -119,19 +60,18 @@ function App() {
       setUser(data.session?.user || null);
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
+    const { data: listener } =
+      supabase.auth.onAuthStateChange((_event, session) => {
         setUser(session?.user || null);
-      }
-    );
+      });
 
     return () => listener.subscription.unsubscribe();
   }, []);
 
-  // Fetch the logged-in student's profile
+  // Fetch profile
   useEffect(() => {
     const fetchProfile = async () => {
-      if (!user || !supabase) {
+      if (!user) {
         setProfile(null);
         return;
       }
@@ -153,65 +93,60 @@ function App() {
     fetchProfile();
   }, [user]);
 
-  // Fetch marketplace listings
+  // Fetch listings
   useEffect(() => {
     const fetchListings = async () => {
-      if (!supabase) return;
+      const { data, error } = await supabase
+        .from('listings')
+        .select('*')
+        .eq('status', 'active')
+        .order('created_at', { ascending: false });
 
-      try {
-        const { data, error } = await supabase
-          .from('listings')
-          .select('*')
-          .eq('status', 'active')
-          .order('created_at', { ascending: false });
-
-        if (error) throw error;
-
-        if (data && data.length > 0) {
-          const formattedListings = data.map(item => ({
-            id: item.id,
-            title: item.title,
-            price: item.price,
-            category: item.category,
-            location: item.location,
-            seller: 'Student',
-            image: item.image_url ||
-              'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600',
-            description: item.description,
-            phone: item.whatsapp
-          }));
-
-          setListings(formattedListings);
-        } else {
-          setListings([]);
-        }
-      } catch (error) {
-        console.error('Could not load listings:', error.message);
+      if (error) {
+        console.error('Listings loading error:', error.message);
+        return;
       }
+
+      const formatted = (data || []).map(item => ({
+        id: item.id,
+        title: item.title,
+        price: item.price,
+        category: item.category,
+        location: item.location,
+        seller: 'Student',
+        image: item.image_url || fallbackImage,
+        description: item.description,
+        phone: item.whatsapp
+      }));
+
+      setListings(formatted);
     };
 
-    fetchListings();
+    if (supabase) fetchListings();
   }, []);
 
-  // Search and category filtering
+  // Filter listings
   const filteredListings = listings.filter(item => {
     const matchesCategory =
-      activeCategory === 'All' || item.category === activeCategory;
+      activeCategory === 'All' ||
+      item.category === activeCategory;
+
+    const term = search.toLowerCase();
 
     const matchesSearch =
-      item.title.toLowerCase().includes(search.toLowerCase()) ||
-      item.category.toLowerCase().includes(search.toLowerCase()) ||
-      item.location.toLowerCase().includes(search.toLowerCase());
+      item.title.toLowerCase().includes(term) ||
+      item.category.toLowerCase().includes(term) ||
+      item.location.toLowerCase().includes(term);
 
     return matchesCategory && matchesSearch;
   });
 
-  // Publish listing to Supabase
+  // Publish listing
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!user) {
-      alert('Please sign up or log in before posting a listing.');
+      alert('Please sign up or log in before posting.');
       setShowAuth(true);
       return;
     }
@@ -235,20 +170,18 @@ function App() {
 
       if (error) throw error;
 
-      const newListing = {
+      setListings(prev => [{
         id: data.id,
         title: data.title,
         price: data.price,
         category: data.category,
         location: data.location,
         seller: 'Student',
-        image: data.image_url ||
-          'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600',
+        image: data.image_url || fallbackImage,
         description: data.description,
         phone: data.whatsapp
-      };
+      }, ...prev]);
 
-      setListings(prev => [newListing, ...prev]);
       setShowForm(false);
 
       setForm({
@@ -262,45 +195,13 @@ function App() {
       });
 
       alert('Your listing has been published successfully!');
-
     } catch (error) {
       console.error('Listing error:', error);
       alert('Could not publish listing: ' + error.message);
     }
   };
 
-  // Save edited profile to Supabase
-  const handleProfileSave = async (e) => {
-    e.preventDefault();
-
-    if (!user) return;
-
-    try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .upsert({
-          id: user.id,
-          full_name: profileForm.full_name.trim(),
-          university: profileForm.university.trim(),
-          whatsapp: profileForm.whatsapp.trim()
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      setProfile(data);
-      setEditProfile(false);
-
-      alert('Profile updated successfully!');
-
-    } catch (error) {
-      console.error('Profile update error:', error);
-      alert('Could not update profile: ' + error.message);
-    }
-  };
-
-  // Open profile editor with current information
+  // Open profile editor
   const openProfileEditor = () => {
     setProfileForm({
       full_name:
@@ -314,12 +215,49 @@ function App() {
     setEditProfile(true);
   };
 
-  const formatPrice = (price) =>
+  // Save profile
+  const handleProfileSave = async (e) => {
+    e.preventDefault();
+
+    if (!user) return;
+
+    setSavingProfile(true);
+
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .upsert({
+          id: user.id,
+          full_name: profileForm.full_name.trim(),
+          university: profileForm.university.trim(),
+          whatsapp: profileForm.whatsapp.trim()
+        }, {
+          onConflict: 'id'
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      setProfile(data);
+      setEditProfile(false);
+
+      alert('Profile updated successfully!');
+    } catch (error) {
+      console.error('Profile update error:', error);
+      alert('Could not update profile: ' + error.message);
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const formatPrice = price =>
     '₦' + Number(price).toLocaleString('en-NG');
 
   return (
     <div className="app">
 
+      {/* Navigation */}
       <header className="navbar">
 
         <a href="#" className="logo">
@@ -387,6 +325,7 @@ function App() {
 
       <main>
 
+        {/* Hero */}
         <section className="hero">
           <div className="hero-content">
 
@@ -425,6 +364,7 @@ function App() {
           </div>
         </section>
 
+        {/* Categories */}
         <section className="categories-section" id="categories">
 
           <div className="section-heading">
@@ -457,6 +397,7 @@ function App() {
 
         </section>
 
+        {/* Marketplace */}
         <section className="marketplace-section" id="marketplace">
 
           <div className="marketplace-heading">
@@ -531,6 +472,7 @@ function App() {
 
         </section>
 
+        {/* Sell banner */}
         <section className="sell-banner" id="about">
 
           <div>
@@ -550,6 +492,7 @@ function App() {
 
       </main>
 
+      {/* Footer */}
       <footer>
         <a href="#" className="logo">
           Campus<span>Plug</span><b>.</b>
@@ -581,7 +524,9 @@ function App() {
                 required
                 placeholder="e.g. Samsung Galaxy phone"
                 value={form.title}
-                onChange={e => setForm({...form, title: e.target.value})}
+                onChange={e =>
+                  setForm({ ...form, title: e.target.value })
+                }
               />
 
               <label>Price (₦)</label>
@@ -591,13 +536,17 @@ function App() {
                 min="1"
                 placeholder="e.g. 25000"
                 value={form.price}
-                onChange={e => setForm({...form, price: e.target.value})}
+                onChange={e =>
+                  setForm({ ...form, price: e.target.value })
+                }
               />
 
               <label>Category</label>
               <select
                 value={form.category}
-                onChange={e => setForm({...form, category: e.target.value})}
+                onChange={e =>
+                  setForm({ ...form, category: e.target.value })
+                }
               >
                 {categories.filter(c => c.name !== 'All').map(c => (
                   <option key={c.name}>{c.name}</option>
@@ -608,7 +557,9 @@ function App() {
               <input
                 required
                 value={form.location}
-                onChange={e => setForm({...form, location: e.target.value})}
+                onChange={e =>
+                  setForm({ ...form, location: e.target.value })
+                }
               />
 
               <label>WhatsApp number (with country code)</label>
@@ -616,14 +567,18 @@ function App() {
                 required
                 placeholder="2348012345678"
                 value={form.phone}
-                onChange={e => setForm({...form, phone: e.target.value})}
+                onChange={e =>
+                  setForm({ ...form, phone: e.target.value })
+                }
               />
 
               <label>Image URL (optional)</label>
               <input
                 placeholder="Paste an image link"
                 value={form.image}
-                onChange={e => setForm({...form, image: e.target.value})}
+                onChange={e =>
+                  setForm({ ...form, image: e.target.value })
+                }
               />
 
               <label>Description</label>
@@ -631,7 +586,9 @@ function App() {
                 required
                 placeholder="Describe your item or service..."
                 value={form.description}
-                onChange={e => setForm({...form, description: e.target.value})}
+                onChange={e =>
+                  setForm({ ...form, description: e.target.value })
+                }
               />
 
               <button className="submit-button" type="submit">
@@ -643,7 +600,7 @@ function App() {
         </div>
       )}
 
-      {/* Authentication window */}
+      {/* Authentication */}
       {showAuth && (
         <Auth
           onClose={() => setShowAuth(false)}
@@ -651,7 +608,7 @@ function App() {
         />
       )}
 
-      {/* Student profile window */}
+      {/* Profile window */}
       {showProfile && user && (
         <div className="modal-overlay">
           <div className="listing-modal">
@@ -713,4 +670,72 @@ function App() {
                       ...profileForm,
                       whatsapp: e.target.value
                     })
-                 
+                  }
+                />
+
+                <button
+                  className="submit-button"
+                  type="submit"
+                  disabled={savingProfile}
+                >
+                  {savingProfile ? 'Saving...' : 'Save Changes'}
+                </button>
+
+                <button
+                  type="button"
+                  className="outline-button"
+                  onClick={() => setEditProfile(false)}
+                >
+                  Cancel
+                </button>
+
+              </form>
+
+            ) : (
+
+              <div style={{ marginTop: '25px' }}>
+
+                <p><strong>Full name</strong></p>
+                <p>
+                  {profile?.full_name ||
+                    user.user_metadata?.full_name ||
+                    'Not provided'}
+                </p>
+
+                <p><strong>Email address</strong></p>
+                <p>{user.email || 'Not available'}</p>
+
+                <p><strong>University</strong></p>
+                <p>
+                  {profile?.university ||
+                    user.user_metadata?.university ||
+                    'Not provided'}
+                </p>
+
+                <p><strong>WhatsApp number</strong></p>
+                <p>
+                  {profile?.whatsapp ||
+                    user.user_metadata?.whatsapp ||
+                    'Not provided'}
+                </p>
+
+                <button
+                  className="submit-button"
+                  onClick={openProfileEditor}
+                >
+                  Edit Profile
+                </button>
+
+              </div>
+
+            )}
+
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}
+
+export default app
