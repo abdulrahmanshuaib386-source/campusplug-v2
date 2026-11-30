@@ -7,7 +7,7 @@ import {
   ArrowUpRight, ShoppingBag, Home,
   Utensils, Laptop, BookOpen, Wrench,
   X, Menu, User, List, Pencil, Trash2,
-  ImagePlus
+  ImagePlus, Flag, ShieldCheck, AlertTriangle
 } from 'lucide-react';
 
 const categories = [
@@ -17,6 +17,15 @@ const categories = [
   { name: 'Accommodation', icon: Home },
   { name: 'Food', icon: Utensils },
   { name: 'Services', icon: Wrench }
+];
+
+const reportReasons = [
+  'Fake listing',
+  'Scam or fraud',
+  'Wrong information',
+  'Inappropriate content',
+  'Prohibited item',
+  'Other'
 ];
 
 const fallbackImage =
@@ -59,6 +68,19 @@ function App() {
   const [showProfile, setShowProfile] = useState(false);
   const [editProfile, setEditProfile] = useState(false);
 
+  // Reporting and administration
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [showReport, setShowReport] = useState(false);
+  const [reportingListing, setReportingListing] = useState(null);
+  const [reportReason, setReportReason] = useState('Scam or fraud');
+  const [reportDetails, setReportDetails] = useState('');
+  const [submittingReport, setSubmittingReport] = useState(false);
+
+  const [showAdmin, setShowAdmin] = useState(false);
+  const [reports, setReports] = useState([]);
+  const [loadingReports, setLoadingReports] = useState(false);
+  const [adminActionLoading, setAdminActionLoading] = useState(null);
+
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
 
@@ -92,6 +114,32 @@ function App() {
     return () => listener.subscription.unsubscribe();
   }, []);
 
+  // Check administrator status
+  useEffect(() => {
+    const checkAdmin = async () => {
+      if (!user) {
+        setIsAdmin(false);
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from('admin_users')
+        .select('user_id')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      if (error) {
+        console.error('Admin check error:', error.message);
+        setIsAdmin(false);
+        return;
+      }
+
+      setIsAdmin(!!data);
+    };
+
+    checkAdmin();
+  }, [user]);
+
   // Fetch profile
   useEffect(() => {
     const fetchProfile = async () => {
@@ -117,7 +165,7 @@ function App() {
     fetchProfile();
   }, [user]);
 
-  // Fetch listings
+  // Fetch active listings
   useEffect(() => {
     const fetchListings = async () => {
       const { data, error } = await supabase
@@ -334,7 +382,7 @@ function App() {
     }
   };
 
-  // Delete listing
+  // Delete seller's own listing
   const handleDeleteListing = async (id) => {
     if (!user) return;
 
@@ -360,6 +408,208 @@ function App() {
     );
 
     alert('Listing deleted successfully!');
+  };
+
+  // Open report form
+  const openReportForm = (item) => {
+    if (!user) {
+      alert('Please log in before reporting a listing.');
+      setShowAuth(true);
+      return;
+    }
+
+    if (item.sellerId === user.id) {
+      alert("You cannot report your own listing.");
+      return;
+    }
+
+    setReportingListing(item);
+    setReportReason('Scam or fraud');
+    setReportDetails('');
+    setShowReport(true);
+  };
+
+  // Submit listing report
+  const handleReportSubmit = async (e) => {
+    e.preventDefault();
+
+    if (!user || !reportingListing) return;
+
+    setSubmittingReport(true);
+
+    try {
+      const { error } = await supabase
+        .from('listing_reports')
+        .insert({
+          listing_id: reportingListing.id,
+          reporter_id: user.id,
+          reason: reportReason,
+          details: reportDetails.trim() || null
+        });
+
+      if (error) throw error;
+
+      alert('Thank you. Your report has been submitted for review.');
+
+      setShowReport(false);
+      setReportingListing(null);
+      setReportDetails('');
+
+    } catch (error) {
+      console.error('Report submission error:', error);
+      alert('Could not submit report: ' + error.message);
+    } finally {
+      setSubmittingReport(false);
+    }
+  };
+
+  // Fetch reports for administrator
+  const fetchReports = async () => {
+    if (!user || !isAdmin) return;
+
+    setLoadingReports(true);
+
+    try {
+      const { data, error } = await supabase
+        .from('listing_reports')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      const reportRows = data || [];
+
+      const listingIds = [
+        ...new Set(reportRows.map(report => report.listing_id))
+      ];
+
+      let listingMap = {};
+
+      if (listingIds.length > 0) {
+        const { data: listingData, error: listingError } =
+          await supabase
+            .from('listings')
+            .select('id, title, price, status, seller_id')
+            .in('id', listingIds);
+
+        if (listingError) throw listingError;
+
+        listingMap = Object.fromEntries(
+          (listingData || []).map(item => [item.id, item])
+        );
+      }
+
+      setReports(
+        reportRows.map(report => ({
+          ...report,
+          listing: listingMap[report.listing_id] || null
+        }))
+      );
+
+    } catch (error) {
+      console.error('Reports loading error:', error);
+      alert('Could not load reports: ' + error.message);
+    } finally {
+      setLoadingReports(false);
+    }
+  };
+
+  // Open administrator dashboard
+  const openAdminDashboard = async () => {
+    if (!isAdmin) {
+      alert('You do not have administrator access.');
+      return;
+    }
+
+    setShowAdmin(true);
+    await fetchReports();
+  };
+
+  // Update report status
+  const updateReportStatus = async (reportId, newStatus) => {
+    if (!isAdmin) return;
+
+    setAdminActionLoading(reportId);
+
+    try {
+      const { error } = await supabase
+        .from('listing_reports')
+        .update({ status: newStatus })
+        .eq('id', reportId);
+
+      if (error) throw error;
+
+      setReports(prev =>
+        prev.map(report =>
+          report.id === reportId
+            ? { ...report, status: newStatus }
+            : report
+        )
+      );
+
+      alert('Report status updated successfully.');
+
+    } catch (error) {
+      console.error('Report update error:', error);
+      alert('Could not update report: ' + error.message);
+    } finally {
+      setAdminActionLoading(null);
+    }
+  };
+
+  // Remove reported listing from marketplace
+  const removeReportedListing = async (report) => {
+    if (!isAdmin) return;
+
+    const confirmed = window.confirm(
+      'Remove this listing from the marketplace? It will no longer appear to students.'
+    );
+
+    if (!confirmed) return;
+
+    setAdminActionLoading(report.id);
+
+    try {
+      const { error } = await supabase
+        .from('listings')
+        .update({ status: 'removed' })
+        .eq('id', report.listing_id);
+
+      if (error) throw error;
+
+      const { error: reportError } = await supabase
+        .from('listing_reports')
+        .update({ status: 'action_taken' })
+        .eq('id', report.id);
+
+      if (reportError) throw reportError;
+
+      setListings(prev =>
+        prev.filter(item => item.id !== report.listing_id)
+      );
+
+      setReports(prev =>
+        prev.map(item =>
+          item.id === report.id
+            ? {
+                ...item,
+                status: 'action_taken',
+                listing: item.listing
+                  ? { ...item.listing, status: 'removed' }
+                  : null
+              }
+            : item
+        )
+      );
+
+      alert('Listing removed from the marketplace.');
+
+    } catch (error) {
+      console.error('Moderation error:', error);
+      alert('Could not remove listing: ' + error.message);
+    } finally {
+      setAdminActionLoading(null);
+    }
   };
 
   // Open profile editor
@@ -404,6 +654,7 @@ function App() {
       setEditProfile(false);
 
       alert('Profile updated successfully!');
+
     } catch (error) {
       console.error('Profile update error:', error);
       alert('Could not update profile: ' + error.message);
@@ -413,9 +664,7 @@ function App() {
   };
 
   const formatPrice = price =>
-    '₦' + Number(price).toLocaleString('en-NG');
-
-  return (
+    '₦' + Number(price).toLocaleString('en-NG');  return (
     <div className="app">
 
       {/* Navigation */}
@@ -425,9 +674,15 @@ function App() {
         </a>
 
         <nav className={mobileMenu ? 'nav-links open' : 'nav-links'}>
-          <a href="#marketplace">Marketplace</a>
-          <a href="#categories">Categories</a>
-          <a href="#about">About</a>
+          <a href="#marketplace" onClick={() => setMobileMenu(false)}>
+            Marketplace
+          </a>
+          <a href="#categories" onClick={() => setMobileMenu(false)}>
+            Categories
+          </a>
+          <a href="#about" onClick={() => setMobileMenu(false)}>
+            About
+          </a>
         </nav>
 
         <div className="nav-actions">
@@ -453,14 +708,25 @@ function App() {
                 <User size={17} /> My Profile
               </button>
 
+              {isAdmin && (
+                <button
+                  className="outline-button"
+                  onClick={openAdminDashboard}
+                >
+                  <ShieldCheck size={17} /> Admin
+                </button>
+              )}
+
               <button
                 className="outline-button"
                 onClick={async () => {
                   await supabase.auth.signOut();
                   setUser(null);
                   setProfile(null);
+                  setIsAdmin(false);
                   setShowProfile(false);
                   setShowMyListings(false);
+                  setShowAdmin(false);
                   setEditProfile(false);
                 }}
               >
@@ -587,7 +853,9 @@ function App() {
               value={search}
               onChange={e => setSearch(e.target.value)}
             />
-          </div>          <div className="listing-grid">
+          </div>
+
+          <div className="listing-grid">
             {filteredListings.map(item => (
               <article className="listing-card" key={item.id}>
                 <div className="listing-image">
@@ -624,6 +892,16 @@ function App() {
                     <MessageCircle size={17} />
                     Contact seller
                   </a>
+
+                  {user && item.sellerId !== user.id && (
+                    <button
+                      className="report-button"
+                      onClick={() => openReportForm(item)}
+                    >
+                      <Flag size={15} />
+                      Report listing
+                    </button>
+                  )}
                 </div>
               </article>
             ))}
@@ -748,7 +1026,6 @@ function App() {
                 }
               />
 
-              {/* Image Upload */}
               <label>Product Image</label>
 
               <label
@@ -846,9 +1123,7 @@ function App() {
             </form>
           </div>
         </div>
-      )}
-
-      {/* My Listings Modal */}
+      )}      {/* My Listings Modal */}
       {showMyListings && user && (
         <div className="modal-overlay">
           <div className="listing-modal">
@@ -920,7 +1195,278 @@ function App() {
 
           </div>
         </div>
-      )}      {/* Profile Modal */}
+      )}
+
+      {/* Report Listing Modal */}
+      {showReport && reportingListing && (
+        <div className="modal-overlay">
+          <div className="listing-modal">
+
+            <button
+              className="close-modal"
+              onClick={() => {
+                setShowReport(false);
+                setReportingListing(null);
+              }}
+            >
+              <X />
+            </button>
+
+            <span className="eyebrow">
+              CAMPUSPLUG SAFETY
+            </span>
+
+            <h2>Report Listing</h2>
+
+            <p>
+              Reporting: <strong>{reportingListing.title}</strong>
+            </p>
+
+            <form onSubmit={handleReportSubmit}>
+              <label>Why are you reporting this listing?</label>
+
+              <select
+                value={reportReason}
+                onChange={e => setReportReason(e.target.value)}
+                required
+              >
+                {reportReasons.map(reason => (
+                  <option key={reason} value={reason}>
+                    {reason}
+                  </option>
+                ))}
+              </select>
+
+              <label>Additional details (optional)</label>
+
+              <textarea
+                placeholder="Tell us more about the issue..."
+                value={reportDetails}
+                onChange={e => setReportDetails(e.target.value)}
+                maxLength={1000}
+              />
+
+              <button
+                type="submit"
+                className="submit-button"
+                disabled={submittingReport}
+              >
+                {submittingReport
+                  ? 'Submitting report...'
+                  : 'Submit Report'}
+
+                {!submittingReport && <Flag size={17} />}
+              </button>
+            </form>
+
+            <p style={{
+              fontSize: '12px',
+              color: '#777',
+              marginTop: '12px'
+            }}>
+              Reports are reviewed by the CampusPlug administration team.
+            </p>
+
+          </div>
+        </div>
+      )}
+
+      {/* Admin Dashboard */}
+      {showAdmin && isAdmin && (
+        <div className="modal-overlay">
+          <div
+            className="listing-modal"
+            style={{ maxWidth: '750px' }}
+          >
+
+            <button
+              className="close-modal"
+              onClick={() => setShowAdmin(false)}
+            >
+              <X />
+            </button>
+
+            <span className="eyebrow">
+              <ShieldCheck size={16} /> ADMINISTRATION
+            </span>
+
+            <h2>Admin Dashboard</h2>
+
+            <p>
+              Review reports and help keep CampusPlug safe.
+            </p>
+
+            <div style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '12px',
+              margin: '20px 0'
+            }}>
+              <div>
+                <strong style={{ fontSize: '28px' }}>
+                  {reports.filter(r => r.status === 'pending').length}
+                </strong>
+                <p>Pending reports</p>
+              </div>
+
+              <button
+                className="outline-button"
+                onClick={fetchReports}
+                disabled={loadingReports}
+              >
+                {loadingReports ? 'Refreshing...' : 'Refresh reports'}
+              </button>
+            </div>
+
+            {loadingReports ? (
+              <div className="empty-state">
+                <p>Loading reports...</p>
+              </div>
+            ) : reports.length === 0 ? (
+              <div className="empty-state">
+                <ShieldCheck size={35} />
+                <h3>No reports yet</h3>
+                <p>New student reports will appear here.</p>
+              </div>
+            ) : (
+              <div style={{
+                display: 'grid',
+                gap: '16px'
+              }}>
+                {reports.map(report => (
+                  <div
+                    key={report.id}
+                    style={{
+                      border: '1px solid #e5e5e5',
+                      borderRadius: '12px',
+                      padding: '16px'
+                    }}
+                  >
+                    <div style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: '10px'
+                    }}>
+                      <strong>{report.reason}</strong>
+
+                      <span style={{
+                        padding: '5px 10px',
+                        borderRadius: '20px',
+                        background:
+                          report.status === 'pending'
+                            ? '#fff3cd'
+                            : report.status === 'action_taken'
+                              ? '#f8d7da'
+                              : '#d1e7dd',
+                        fontSize: '12px'
+                      }}>
+                        {report.status.replace('_', ' ').toUpperCase()}
+                      </span>
+                    </div>
+
+                    <h3 style={{ marginTop: '12px' }}>
+                      {report.listing?.title || 'Listing unavailable'}
+                    </h3>
+
+                    {report.listing && (
+                      <>
+                        <p>
+                          Price: {formatPrice(report.listing.price)}
+                        </p>
+
+                        <p>
+                          Listing status: {report.listing.status}
+                        </p>
+                      </>
+                    )}
+
+                    <p style={{
+                      marginTop: '10px',
+                      lineHeight: '1.6'
+                    }}>
+                      {report.details || 'No additional details provided.'}
+                    </p>
+
+                    <small style={{ color: '#777' }}>
+                      Reported: {new Date(
+                        report.created_at
+                      ).toLocaleString()}
+                    </small>
+
+                    {report.status === 'pending' && (
+                      <div style={{
+                        display: 'flex',
+                        gap: '10px',
+                        flexWrap: 'wrap',
+                        marginTop: '15px'
+                      }}>
+                        <button
+                          className="outline-button"
+                          disabled={adminActionLoading === report.id}
+                          onClick={() =>
+                            updateReportStatus(report.id, 'reviewed')
+                          }
+                        >
+                          Mark Reviewed
+                        </button>
+
+                        <button
+                          className="outline-button"
+                          disabled={adminActionLoading === report.id}
+                          onClick={() =>
+                            updateReportStatus(report.id, 'dismissed')
+                          }
+                        >
+                          Dismiss
+                        </button>
+
+                        {report.listing && (
+                          <button
+                            className="submit-button"
+                            style={{ background: '#b42318' }}
+                            disabled={adminActionLoading === report.id}
+                            onClick={() =>
+                              removeReportedListing(report)
+                            }
+                          >
+                            {adminActionLoading === report.id
+                              ? 'Processing...'
+                              : 'Remove Listing'}
+                            <Trash2 size={16} />
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    {report.status === 'reviewed' && report.listing && (
+                      <button
+                        className="submit-button"
+                        style={{
+                          background: '#b42318',
+                          marginTop: '15px'
+                        }}
+                        disabled={adminActionLoading === report.id}
+                        onClick={() =>
+                          removeReportedListing(report)
+                        }
+                      >
+                        Remove Listing <Trash2 size={16} />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
+          </div>
+        </div>
+      )}
+
+      {/* Profile Modal */}
       {showProfile && user && (
         <div className="modal-overlay">
           <div className="listing-modal">
