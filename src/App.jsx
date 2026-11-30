@@ -86,7 +86,8 @@ function App() {
   const [search, setSearch] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
-
+const [showAuth, setShowAuth] = useState(false);
+const [user, setUser] = useState(null);
   const [form, setForm] = useState({
     title: '',
     price: '',
