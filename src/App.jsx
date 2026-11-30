@@ -203,6 +203,24 @@ useEffect(() => {
 
         <div className="nav-actions">
           <button
+{user ? (
+  <button
+    className="outline-button"
+    onClick={async () => {
+      await supabase.auth.signOut();
+      setUser(null);
+    }}
+  >
+    Log out
+  </button>
+) : (
+  <button
+    className="outline-button"
+    onClick={() => setShowAuth(true)}
+  >
+    Sign up / Log in
+  </button>
+)}
             className="sell-button"
             onClick={() => setShowForm(true)}
           >
