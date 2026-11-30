@@ -6,7 +6,7 @@ import {
   Search, Plus, MapPin, MessageCircle,
   ArrowUpRight, ShoppingBag, Home,
   Utensils, Laptop, BookOpen, Wrench,
-  X, Menu, User
+  X, Menu, User, List, Pencil, Trash2
 } from 'lucide-react';
 
 const categories = [
@@ -21,12 +21,38 @@ const categories = [
 const fallbackImage =
   'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600';
 
+const formatListing = (item) => ({
+  id: item.id,
+  sellerId: item.seller_id,
+  title: item.title,
+  price: item.price,
+  category: item.category,
+  location: item.location,
+  seller: 'Student',
+  image: item.image_url || fallbackImage,
+  description: item.description,
+  phone: item.whatsapp
+});
+
+const emptyForm = {
+  title: '',
+  price: '',
+  category: 'Books',
+  location: 'ABU Samaru',
+  image: '',
+  description: '',
+  phone: ''
+};
+
 function App() {
   const [listings, setListings] = useState([]);
   const [activeCategory, setActiveCategory] = useState('All');
   const [search, setSearch] = useState('');
 
   const [showForm, setShowForm] = useState(false);
+  const [showMyListings, setShowMyListings] = useState(false);
+  const [editingListingId, setEditingListingId] = useState(null);
+
   const [mobileMenu, setMobileMenu] = useState(false);
   const [showAuth, setShowAuth] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
@@ -35,6 +61,7 @@ function App() {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [savingProfile, setSavingProfile] = useState(false);
+  const [savingListing, setSavingListing] = useState(false);
 
   const [profileForm, setProfileForm] = useState({
     full_name: '',
@@ -42,17 +69,9 @@ function App() {
     whatsapp: ''
   });
 
-  const [form, setForm] = useState({
-    title: '',
-    price: '',
-    category: 'Books',
-    location: 'ABU Samaru',
-    image: '',
-    description: '',
-    phone: ''
-  });
+  const [form, setForm] = useState(emptyForm);
 
-  // Track authentication
+  // Authentication
   useEffect(() => {
     if (!supabase) return;
 
@@ -107,25 +126,13 @@ function App() {
         return;
       }
 
-      const formatted = (data || []).map(item => ({
-        id: item.id,
-        title: item.title,
-        price: item.price,
-        category: item.category,
-        location: item.location,
-        seller: 'Student',
-        image: item.image_url || fallbackImage,
-        description: item.description,
-        phone: item.whatsapp
-      }));
-
-      setListings(formatted);
+      setListings((data || []).map(formatListing));
     };
 
     if (supabase) fetchListings();
   }, []);
 
-  // Filter listings
+  // Filter marketplace listings
   const filteredListings = listings.filter(item => {
     const matchesCategory =
       activeCategory === 'All' ||
@@ -134,14 +141,55 @@ function App() {
     const term = search.toLowerCase();
 
     const matchesSearch =
-      item.title.toLowerCase().includes(term) ||
-      item.category.toLowerCase().includes(term) ||
-      item.location.toLowerCase().includes(term);
+      (item.title || '').toLowerCase().includes(term) ||
+      (item.category || '').toLowerCase().includes(term) ||
+      (item.location || '').toLowerCase().includes(term);
 
     return matchesCategory && matchesSearch;
   });
 
-  // Publish listing
+  // Seller's own listings
+  const myListings = listings.filter(
+    item => item.sellerId === user?.id
+  );
+
+  // Reset listing form
+  const resetListingForm = () => {
+    setForm(emptyForm);
+    setEditingListingId(null);
+    setShowForm(false);
+  };
+
+  // Open new listing form
+  const openNewListing = () => {
+    if (!user) {
+      setShowAuth(true);
+      return;
+    }
+
+    setForm(emptyForm);
+    setEditingListingId(null);
+    setShowForm(true);
+  };
+
+  // Edit listing
+  const handleEditListing = (item) => {
+    setForm({
+      title: item.title || '',
+      price: String(item.price || ''),
+      category: item.category || 'Books',
+      location: item.location || 'ABU Samaru',
+      image: item.image === fallbackImage ? '' : item.image,
+      description: item.description || '',
+      phone: item.phone || ''
+    });
+
+    setEditingListingId(item.id);
+    setShowMyListings(false);
+    setShowForm(true);
+  };
+
+  // Publish or update listing
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -151,54 +199,96 @@ function App() {
       return;
     }
 
+    setSavingListing(true);
+
+    const listingData = {
+      title: form.title.trim(),
+      description: form.description.trim(),
+      category: form.category,
+      price: Number(form.price),
+      location: form.location.trim(),
+      whatsapp: form.phone.trim(),
+      image_url: form.image.trim() || null,
+      status: 'active'
+    };
+
     try {
-      const { data, error } = await supabase
-        .from('listings')
-        .insert({
-          seller_id: user.id,
-          title: form.title,
-          description: form.description,
-          category: form.category,
-          price: Number(form.price),
-          location: form.location,
-          whatsapp: form.phone,
-          image_url: form.image || null,
-          status: 'active'
-        })
-        .select()
-        .single();
+      if (editingListingId) {
+        // Update existing listing
+        const { data, error } = await supabase
+          .from('listings')
+          .update(listingData)
+          .eq('id', editingListingId)
+          .eq('seller_id', user.id)
+          .select()
+          .single();
 
-      if (error) throw error;
+        if (error) throw error;
 
-      setListings(prev => [{
-        id: data.id,
-        title: data.title,
-        price: data.price,
-        category: data.category,
-        location: data.location,
-        seller: 'Student',
-        image: data.image_url || fallbackImage,
-        description: data.description,
-        phone: data.whatsapp
-      }, ...prev]);
+        setListings(prev =>
+          prev.map(item =>
+            item.id === editingListingId
+              ? formatListing(data)
+              : item
+          )
+        );
 
-      setShowForm(false);
+        alert('Your listing has been updated successfully!');
+      } else {
+        // Create new listing
+        const { data, error } = await supabase
+          .from('listings')
+          .insert({
+            ...listingData,
+            seller_id: user.id
+          })
+          .select()
+          .single();
 
-      setForm({
-        title: '',
-        price: '',
-        category: 'Books',
-        location: 'ABU Samaru',
-        image: '',
-        description: '',
-        phone: ''
-      });
+        if (error) throw error;
 
-      alert('Your listing has been published successfully!');
+        setListings(prev => [
+          formatListing(data),
+          ...prev
+        ]);
+
+        alert('Your listing has been published successfully!');
+      }
+
+      resetListingForm();
+
     } catch (error) {
       console.error('Listing error:', error);
-      alert('Could not publish listing: ' + error.message);
+      alert('Could not save listing: ' + error.message);
+    } finally {
+      setSavingListing(false);
     }
+  };
+
+  // Delete listing
+  const handleDeleteListing = async (id) => {
+    const confirmed = window.confirm(
+      'Are you sure you want to delete this listing? This action cannot be undone.'
+    );
+
+    if (!confirmed) return;
+
+    const { error } = await supabase
+      .from('listings')
+      .delete()
+      .eq('id', id)
+      .eq('seller_id', user.id);
+
+    if (error) {
+      alert('Could not delete listing: ' + error.message);
+      return;
+    }
+
+    setListings(prev =>
+      prev.filter(item => item.id !== id)
+    );
+
+    alert('Listing deleted successfully!');
   };
 
   // Open profile editor
@@ -277,6 +367,16 @@ function App() {
               <button
                 className="outline-button"
                 onClick={() => {
+                  setShowMyListings(true);
+                  setMobileMenu(false);
+                }}
+              >
+                <List size={17} /> My Listings
+              </button>
+
+              <button
+                className="outline-button"
+                onClick={() => {
                   setShowProfile(true);
                   setEditProfile(false);
                 }}
@@ -291,6 +391,7 @@ function App() {
                   setUser(null);
                   setProfile(null);
                   setShowProfile(false);
+                  setShowMyListings(false);
                   setEditProfile(false);
                 }}
               >
@@ -308,7 +409,7 @@ function App() {
 
           <button
             className="sell-button"
-            onClick={() => setShowForm(true)}
+            onClick={openNewListing}
           >
             <Plus size={18} /> Sell an item
           </button>
@@ -409,7 +510,7 @@ function App() {
 
             <button
               className="outline-button"
-              onClick={() => setShowForm(true)}
+              onClick={openNewListing}
             >
               <Plus size={17} /> Post a listing
             </button>
@@ -483,7 +584,7 @@ function App() {
 
           <button
             className="sell-button light"
-            onClick={() => setShowForm(true)}
+            onClick={openNewListing}
           >
             Start selling <ArrowUpRight size={18} />
           </button>
@@ -508,14 +609,22 @@ function App() {
 
             <button
               className="close-modal"
-              onClick={() => setShowForm(false)}
+              onClick={resetListingForm}
             >
               <X />
             </button>
 
             <span className="eyebrow">SELL ON CAMPUSPLUG</span>
-            <h2>Create a listing</h2>
-            <p>Tell students what you have to offer.</p>
+
+            <h2>
+              {editingListingId ? 'Edit your listing' : 'Create a listing'}
+            </h2>
+
+            <p>
+              {editingListingId
+                ? 'Update your product or service details.'
+                : 'Tell students what you have to offer.'}
+            </p>
 
             <form onSubmit={handleSubmit}>
 
@@ -591,8 +700,17 @@ function App() {
                 }
               />
 
-              <button className="submit-button" type="submit">
-                Publish listing <ArrowUpRight size={18} />
+              <button
+                className="submit-button"
+                type="submit"
+                disabled={savingListing}
+              >
+                {savingListing
+                  ? 'Saving...'
+                  : editingListingId
+                    ? 'Save Changes'
+                    : 'Publish listing'}
+                {!savingListing && <ArrowUpRight size={18} />}
               </button>
 
             </form>
@@ -600,128 +718,34 @@ function App() {
         </div>
       )}
 
-      {/* Authentication */}
-      {showAuth && (
-        <Auth
-          onClose={() => setShowAuth(false)}
-          onAuthSuccess={() => setShowAuth(false)}
-        />
-      )}
-
-      {/* Profile window */}
-      {showProfile && user && (
+      {/* My Listings window */}
+      {showMyListings && user && (
         <div className="modal-overlay">
           <div className="listing-modal">
 
             <button
               className="close-modal"
-              onClick={() => {
-                setShowProfile(false);
-                setEditProfile(false);
-              }}
+              onClick={() => setShowMyListings(false)}
             >
               <X />
             </button>
 
-            <span className="eyebrow">CAMPUSPLUG ACCOUNT</span>
+            <span className="eyebrow">SELLER DASHBOARD</span>
+            <h2>My Listings</h2>
 
-            <h2>{editProfile ? 'Edit Profile' : 'My Profile'}</h2>
+            <p>
+              Manage the products and services you've posted.
+            </p>
 
-            {editProfile ? (
-
-              <form onSubmit={handleProfileSave}>
-
-                <label>Full name</label>
-                <input
-                  required
-                  value={profileForm.full_name}
-                  onChange={e =>
-                    setProfileForm({
-                      ...profileForm,
-                      full_name: e.target.value
-                    })
-                  }
-                />
-
-                <label>Email address</label>
-                <input
-                  value={user.email || ''}
-                  disabled
-                />
-
-                <label>University</label>
-                <input
-                  required
-                  value={profileForm.university}
-                  onChange={e =>
-                    setProfileForm({
-                      ...profileForm,
-                      university: e.target.value
-                    })
-                  }
-                />
-
-                <label>WhatsApp number</label>
-                <input
-                  required
-                  value={profileForm.whatsapp}
-                  onChange={e =>
-                    setProfileForm({
-                      ...profileForm,
-                      whatsapp: e.target.value
-                    })
-                  }
-                />
+            {myListings.length === 0 ? (
+              <div className="empty-state">
+                <ShoppingBag size={35} />
+                <h3>No listings yet</h3>
+                <p>Your published listings will appear here.</p>
 
                 <button
                   className="submit-button"
-                  type="submit"
-                  disabled={savingProfile}
-                >
-                  {savingProfile ? 'Saving...' : 'Save Changes'}
-                </button>
-
-                <button
-                  type="button"
-                  className="outline-button"
-                  onClick={() => setEditProfile(false)}
-                >
-                  Cancel
-                </button>
-
-              </form>
-
-            ) : (
-
-              <div style={{ marginTop: '25px' }}>
-
-                <p><strong>Full name</strong></p>
-                <p>
-                  {profile?.full_name ||
-                    user.user_metadata?.full_name ||
-                    'Not provided'}
-                </p>
-
-                <p><strong>Email address</strong></p>
-                <p>{user.email || 'Not available'}</p>
-
-                <p><strong>University</strong></p>
-                <p>
-                  {profile?.university ||
-                    user.user_metadata?.university ||
-                    'Not provided'}
-                </p>
-
-                <p><strong>WhatsApp number</strong></p>
-                <p>
-                  {profile?.whatsapp ||
-                    user.user_metadata?.whatsapp ||
-                    'Not provided'}
-                </p>
-
-                <button
-                  className="submit-button"
-                  onClick={openProfileEditor}
+   onClick={openProfileEditor}
                 >
                   Edit Profile
                 </button>
