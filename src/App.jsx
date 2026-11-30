@@ -102,7 +102,30 @@ function App() {
   useEffect(() => {
     if (!supabase) return;
 
-    supabase.auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(({ data }) =>
+useEffect(() => {
+  const fetchProfile = async () => {
+    if (!user || !supabase) {
+      setProfile(null);
+      return;
+    }
+
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    if (error) {
+      console.error('Profile loading error:', error.message);
+      return;
+    }
+
+    setProfile(data);
+  };
+
+  fetchProfile();
+}, [user]); {
       setUser(data.session?.user || null);
     });
 
