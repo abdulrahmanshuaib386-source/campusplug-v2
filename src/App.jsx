@@ -214,7 +214,6 @@ function App() {
 
     try {
       if (editingListingId) {
-        // Update existing listing
         const { data, error } = await supabase
           .from('listings')
           .update(listingData)
@@ -235,7 +234,6 @@ function App() {
 
         alert('Your listing has been updated successfully!');
       } else {
-        // Create new listing
         const { data, error } = await supabase
           .from('listings')
           .insert({
@@ -267,6 +265,8 @@ function App() {
 
   // Delete listing
   const handleDeleteListing = async (id) => {
+    if (!user) return;
+
     const confirmed = window.confirm(
       'Are you sure you want to delete this listing? This action cannot be undone.'
     );
@@ -295,11 +295,11 @@ function App() {
   const openProfileEditor = () => {
     setProfileForm({
       full_name:
-        profile?.full_name || user.user_metadata?.full_name || '',
+        profile?.full_name || user?.user_metadata?.full_name || '',
       university:
-        profile?.university || user.user_metadata?.university || '',
+        profile?.university || user?.user_metadata?.university || '',
       whatsapp:
-        profile?.whatsapp || user.user_metadata?.whatsapp || ''
+        profile?.whatsapp || user?.user_metadata?.whatsapp || ''
     });
 
     setEditProfile(true);
@@ -349,7 +349,6 @@ function App() {
 
       {/* Navigation */}
       <header className="navbar">
-
         <a href="#" className="logo">
           Campus<span>Plug</span><b>.</b>
         </a>
@@ -361,7 +360,6 @@ function App() {
         </nav>
 
         <div className="nav-actions">
-
           {user ? (
             <>
               <button
@@ -420,16 +418,13 @@ function App() {
           >
             {mobileMenu ? <X /> : <Menu />}
           </button>
-
         </div>
       </header>
-
       <main>
 
         {/* Hero */}
         <section className="hero">
           <div className="hero-content">
-
             <span className="eyebrow">
               THE STUDENT MARKETPLACE
             </span>
@@ -452,7 +447,6 @@ function App() {
               <MapPin size={16} />
               Starting at ABU Zaria, Samaru
             </div>
-
           </div>
 
           <div className="hero-decoration">
@@ -467,7 +461,6 @@ function App() {
 
         {/* Categories */}
         <section className="categories-section" id="categories">
-
           <div className="section-heading">
             <div>
               <span className="eyebrow">DISCOVER</span>
@@ -495,12 +488,10 @@ function App() {
               );
             })}
           </div>
-
         </section>
 
         {/* Marketplace */}
         <section className="marketplace-section" id="marketplace">
-
           <div className="marketplace-heading">
             <div>
               <span className="eyebrow">CAMPUS MARKETPLACE</span>
@@ -529,7 +520,6 @@ function App() {
           <div className="listing-grid">
             {filteredListings.map(item => (
               <article className="listing-card" key={item.id}>
-
                 <div className="listing-image">
                   <img src={item.image} alt={item.title} />
                   <span className="listing-category">
@@ -558,7 +548,6 @@ function App() {
                     Contact seller
                   </a>
                 </div>
-
               </article>
             ))}
           </div>
@@ -570,12 +559,10 @@ function App() {
               <p>Try another search or select a different category.</p>
             </div>
           )}
-
         </section>
 
         {/* Sell banner */}
         <section className="sell-banner" id="about">
-
           <div>
             <span className="eyebrow">GOT SOMETHING TO SELL?</span>
             <h2>Your next customer might be on campus.</h2>
@@ -588,7 +575,6 @@ function App() {
           >
             Start selling <ArrowUpRight size={18} />
           </button>
-
         </section>
 
       </main>
@@ -602,11 +588,10 @@ function App() {
         <small>© 2026 CampusPlug. Built for students.</small>
       </footer>
 
-      {/* Listing form */}
+      {/* Create/Edit Listing Modal */}
       {showForm && (
         <div className="modal-overlay">
           <div className="listing-modal">
-
             <button
               className="close-modal"
               onClick={resetListingForm}
@@ -617,7 +602,9 @@ function App() {
             <span className="eyebrow">SELL ON CAMPUSPLUG</span>
 
             <h2>
-              {editingListingId ? 'Edit your listing' : 'Create a listing'}
+              {editingListingId
+                ? 'Edit your listing'
+                : 'Create a listing'}
             </h2>
 
             <p>
@@ -627,7 +614,6 @@ function App() {
             </p>
 
             <form onSubmit={handleSubmit}>
-
               <label>Item or service name</label>
               <input
                 required
@@ -657,9 +643,11 @@ function App() {
                   setForm({ ...form, category: e.target.value })
                 }
               >
-                {categories.filter(c => c.name !== 'All').map(c => (
-                  <option key={c.name}>{c.name}</option>
-                ))}
+                {categories
+                  .filter(c => c.name !== 'All')
+                  .map(c => (
+                    <option key={c.name}>{c.name}</option>
+                  ))}
               </select>
 
               <label>Campus location</label>
@@ -710,49 +698,181 @@ function App() {
                   : editingListingId
                     ? 'Save Changes'
                     : 'Publish listing'}
+
                 {!savingListing && <ArrowUpRight size={18} />}
               </button>
-
             </form>
           </div>
         </div>
-      {myListings.length === 0 ? (
-  <div className="empty-state">
-    <ShoppingBag size={35} />
-    <h3>No listings yet</h3>
-    <p>Your published listings will appear here.</p>
+      )}
+      {/* My Listings Modal */}
+      {showMyListings && user && (
+        <div className="modal-overlay">
+          <div className="listing-modal">
 
-    <button
-      className="submit-button"
-      onClick={() => {
-        setShowMyListings(false);
-        openNewListing();
-      }}
-    >
-      Post Your First Listing
-    </button>
-  </div>
-) : (
-  <div className="my-listings-grid">
-    {myListings.map((item) => (
-      <div className="my-listing-card" key={item.id}>
-        <h3>{item.title}</h3>
-        <p>₦{Number(item.price).toLocaleString()}</p>
+            <button
+              className="close-modal"
+              onClick={() => setShowMyListings(false)}
+            >
+              <X />
+            </button>
 
-        <div className="listing-actions">
-          <button onClick={() => handleEditListing(item)}>
-            Edit
-          </button>
+            <span className="eyebrow">SELLER DASHBOARD</span>
+            <h2>My Listings</h2>
 
-          <button onClick={() => handleDeleteListing(item.id)}>
-            Delete
-          </button>
+            <p>Manage the products and services you've posted.</p>
+
+            {myListings.length === 0 ? (
+              <div className="empty-state">
+                <ShoppingBag size={35} />
+                <h3>No listings yet</h3>
+                <p>Your published listings will appear here.</p>
+
+                <button
+                  className="submit-button"
+                  onClick={() => {
+                    setShowMyListings(false);
+                    openNewListing();
+                  }}
+                >
+                  Post Your First Listing
+                </button>
+              </div>
+            ) : (
+              <div className="my-listings-grid">
+                {myListings.map(item => (
+                  <div className="my-listing-card" key={item.id}>
+                    <h3>{item.title}</h3>
+                    <p>{formatPrice(item.price)}</p>
+                    <p>{item.category} · {item.location}</p>
+
+                    <div className="listing-actions">
+                      <button
+                        onClick={() => handleEditListing(item)}
+                      >
+                        <Pencil size={15} /> Edit
+                      </button>
+
+                      <button
+                        onClick={() => handleDeleteListing(item.id)}
+                      >
+                        <Trash2 size={15} /> Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+          </div>
         </div>
-      </div>
-    ))}
-  </div>
-)}
+      )}
 
+      {/* Profile Modal */}
+      {showProfile && user && (
+        <div className="modal-overlay">
+          <div className="listing-modal">
+
+            <button
+              className="close-modal"
+              onClick={() => {
+                setShowProfile(false);
+                setEditProfile(false);
+              }}
+            >
+              <X />
+            </button>
+
+            <span className="eyebrow">YOUR ACCOUNT</span>
+            <h2>My Profile</h2>
+
+            {editProfile ? (
+              <form onSubmit={handleProfileSave}>
+                <label>Full name</label>
+                <input
+                  required
+                  value={profileForm.full_name}
+                  onChange={e =>
+                    setProfileForm({
+                      ...profileForm,
+                      full_name: e.target.value
+                    })
+                  }
+                />
+
+                <label>University</label>
+                <input
+                  value={profileForm.university}
+                  onChange={e =>
+                    setProfileForm({
+                      ...profileForm,
+                      university: e.target.value
+                    })
+                  }
+                />
+
+                <label>WhatsApp number</label>
+                <input
+                  value={profileForm.whatsapp}
+                  onChange={e =>
+                    setProfileForm({
+                      ...profileForm,
+                      whatsapp: e.target.value
+                    })
+                  }
+                />
+
+                <button
+                  className="submit-button"
+                  type="submit"
+                  disabled={savingProfile}
+                >
+                  {savingProfile ? 'Saving...' : 'Save Profile'}
+                </button>
+              </form>
+            ) : (
+              <div className="profile-details">
+                <h3>
+                  {profile?.full_name ||
+                    user.user_metadata?.full_name ||
+                    'Student'}
+                </h3>
+
+                <p>{user.email}</p>
+
+                <p>
+                  {profile?.university || 'University not added'}
+                </p>
+
+                <p>
+                  {profile?.whatsapp || 'WhatsApp number not added'}
+                </p>
+
+                <button
+                  className="submit-button"
+                  onClick={openProfileEditor}
+                >
+                  <Pencil size={17} /> Edit Profile
+                </button>
+              </div>
+            )}
+
+          </div>
+        </div>
+      )}
+
+      {/* Authentication Modal */}
+      {showAuth && (
+        <div className="modal-overlay">
+          <div className="listing-modal">
+            <button
+              className="close-modal"
+              onClick={() => setShowAuth(false)}
+            >
+              <X />
+            </button>
+
+            <Auth />
           </div>
         </div>
       )}
