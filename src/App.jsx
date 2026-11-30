@@ -95,7 +95,41 @@ function App() {
     description: '',
     phone: ''
   });
+useEffect(() => {
+  const fetchListings = async () => {
+    if (!supabase) return;
 
+    try {
+      const { data, error } = await supabase
+        .from('listings')
+        .select('*')
+        .eq('status', 'active')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      if (data && data.length > 0) {
+        const formattedListings = data.map(item => ({
+          id: item.id,
+          title: item.title,
+          price: item.price,
+          category: item.category,
+          location: item.location,
+          seller: 'Student',
+          image: item.image_url || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600',
+          description: item.description,
+          phone: item.whatsapp
+        }));
+
+        setListings(formattedListings);
+      }
+    } catch (error) {
+      console.error('Could not load listings:', error.message);
+    }
+  };
+
+  fetchListings();
+}, []);
   const filteredListings = listings.filter(item => {
     const matchesCategory =
       activeCategory === 'All' || item.category === activeCategory;
