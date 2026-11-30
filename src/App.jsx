@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import {
+import Auth from './Auth';
   Search, Plus, MapPin, MessageCircle,
   ArrowUpRight, ShoppingBag, Home,
   Utensils, Laptop, BookOpen, Wrench,
