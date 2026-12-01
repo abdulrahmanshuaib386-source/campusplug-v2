@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import Auth from './Auth';
+import Notifications from './Notifications';
 
 import {
   Search, Plus, MapPin, MessageCircle,
@@ -81,6 +82,7 @@ function App() {
   const [loadingReports, setLoadingReports] = useState(false);
   const [adminActionLoading, setAdminActionLoading] = useState(null);
 
+  // Authentication and profile
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
 
@@ -557,7 +559,7 @@ function App() {
     }
   };
 
-  // Remove reported listing from marketplace
+  // Remove reported listing and notify its seller
   const removeReportedListing = async (report) => {
     if (!isAdmin) return;
 
@@ -570,6 +572,19 @@ function App() {
     setAdminActionLoading(report.id);
 
     try {
+      const { data: listingData, error: listingFetchError } =
+        await supabase
+          .from('listings')
+          .select('id, title, seller_id')
+          .eq('id', report.listing_id)
+          .maybeSingle();
+
+      if (listingFetchError) throw listingFetchError;
+
+      if (!listingData) {
+        throw new Error('The listing could not be found.');
+      }
+
       const { error } = await supabase
         .from('listings')
         .update({ status: 'removed' })
@@ -583,6 +598,24 @@ function App() {
         .eq('id', report.id);
 
       if (reportError) throw reportError;
+
+      // Notify the seller about the moderation action
+      const { error: notificationError } = await supabase
+        .from('notifications')
+        .insert({
+          user_id: listingData.seller_id,
+          title: 'Listing removed',
+          message: `Your listing "${listingData.title}" has been removed from CampusPlug following an administrative review.`,
+          type: 'listing_removed',
+          related_listing_id: listingData.id
+        });
+
+      if (notificationError) {
+        console.error(
+          'Seller notification error:',
+          notificationError.message
+        );
+      }
 
       setListings(prev =>
         prev.filter(item => item.id !== report.listing_id)
@@ -602,7 +635,11 @@ function App() {
         )
       );
 
-      alert('Listing removed from the marketplace.');
+      alert(
+        notificationError
+          ? 'Listing removed, but the seller notification could not be sent.'
+          : 'Listing removed and seller notified successfully.'
+      );
 
     } catch (error) {
       console.error('Moderation error:', error);
@@ -664,206 +701,303 @@ function App() {
   };
 
   const formatPrice = price =>
-    '₦' + Number(price).toLocaleString('en-NG');  return (
+    '₦' + Number(price).toLocaleString('en-NG');
+
+  return (
+    <div className="app">  return (
     <div className="app">
 
       {/* Navigation */}
-      <header className="navbar">
-        <a href="#" className="logo">
-          Campus<span>Plug</span><b>.</b>
-        </a>
+      <nav className="navbar">
+        <div className="nav-container">
 
-        <nav className={mobileMenu ? 'nav-links open' : 'nav-links'}>
-          <a href="#marketplace" onClick={() => setMobileMenu(false)}>
-            Marketplace
+          <a href="#" className="logo">
+            <span className="logo-icon">
+              <ShoppingBag size={22} />
+            </span>
+            <span>Campus<span>Plug</span></span>
           </a>
-          <a href="#categories" onClick={() => setMobileMenu(false)}>
-            Categories
-          </a>
-          <a href="#about" onClick={() => setMobileMenu(false)}>
-            About
-          </a>
-        </nav>
 
-        <div className="nav-actions">
-          {user ? (
-            <>
-              <button
-                className="outline-button"
-                onClick={() => {
-                  setShowMyListings(true);
-                  setMobileMenu(false);
-                }}
-              >
-                <List size={17} /> My Listings
-              </button>
+          <div className={`nav-links ${mobileMenu ? 'active' : ''}`}>
+            <a href="#home" onClick={() => setMobileMenu(false)}>
+              Home
+            </a>
+            <a href="#marketplace" onClick={() => setMobileMenu(false)}>
+              Marketplace
+            </a>
+            <a href="#categories" onClick={() => setMobileMenu(false)}>
+              Categories
+            </a>
+          </div>
 
-              <button
-                className="outline-button"
-                onClick={() => {
-                  setShowProfile(true);
-                  setEditProfile(false);
-                }}
-              >
-                <User size={17} /> My Profile
-              </button>
+          <div className="nav-actions">
 
-              {isAdmin && (
+            {user ? (
+              <>
+                <Notifications user={user} />
+
                 <button
-                  className="outline-button"
-                  onClick={openAdminDashboard}
+                  className="nav-button"
+                  onClick={() => setShowMyListings(true)}
                 >
-                  <ShieldCheck size={17} /> Admin
+                  <List size={17} />
+                  My Listings
                 </button>
-              )}
 
+                <button
+                  className="nav-button"
+                  onClick={() => setShowProfile(true)}
+                >
+                  <User size={17} />
+                  My Profile
+                </button>
+
+                {isAdmin && (
+                  <button
+                    className="nav-button admin-nav-button"
+                    onClick={openAdminDashboard}
+                  >
+                    <ShieldCheck size={17} />
+                    Admin
+                  </button>
+                )}
+
+                <button
+                  className="nav-button logout-button"
+                  onClick={handleLogout}
+                >
+                  Logout
+                </button>
+
+                <button
+                  className="sell-button"
+                  onClick={openNewListing}
+                >
+                  <Plus size={17} />
+                  Sell
+                </button>
+              </>
+            ) : (
               <button
-                className="outline-button"
-                onClick={async () => {
-                  await supabase.auth.signOut();
-                  setUser(null);
-                  setProfile(null);
-                  setIsAdmin(false);
-                  setShowProfile(false);
-                  setShowMyListings(false);
-                  setShowAdmin(false);
-                  setEditProfile(false);
+                className="sell-button"
+                onClick={() => setShowAuth(true)}
+              >
+                Login / Sign Up
+              </button>
+            )}
+
+          </div>
+
+          <button
+            className="mobile-menu-button"
+            onClick={() => setMobileMenu(!mobileMenu)}
+          >
+            {mobileMenu ? <X size={24} /> : <Menu size={24} />}
+          </button>
+
+        </div>
+      </nav>
+
+
+      {/* Hero Section */}
+      <section className="hero" id="home">
+        <div className="hero-content">
+
+          <span className="hero-tag">
+            THE STUDENT MARKETPLACE
+          </span>
+
+          <h1>
+            Your Campus.
+            <br />
+            Your Marketplace.
+            <br />
+            <span>Your Opportunity.</span>
+          </h1>
+
+          <p>
+            Buy, sell, discover services and connect with students
+            around your campus. Everything you need, all in one place.
+          </p>
+
+          <div className="hero-actions">
+            <a href="#marketplace" className="hero-primary-button">
+              Explore Marketplace
+              <ArrowUpRight size={18} />
+            </a>
+
+            <button
+              className="hero-secondary-button"
+              onClick={() => {
+                if (user) {
+                  openNewListing();
+                } else {
+                  setShowAuth(true);
+                }
+              }}
+            >
+              Start Selling
+            </button>
+          </div>
+
+          <div className="hero-stats">
+            <div>
+              <strong>{listings.length}+</strong>
+              <span>Listings</span>
+            </div>
+
+            <div>
+              <strong>ABU</strong>
+              <span>Campus Community</span>
+            </div>
+
+            <div>
+              <strong>24/7</strong>
+              <span>Access</span>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+
+      {/* Categories */}
+      <section className="categories-section" id="categories">
+        <div className="section-heading">
+          <span className="eyebrow">EXPLORE</span>
+          <h2>Browse Categories</h2>
+          <p>Find what you need around campus.</p>
+        </div>
+
+        <div className="categories-grid">
+          {categories.map(category => {
+            const Icon = category.icon;
+
+            return (
+              <button
+                key={category.name}
+                className={`category-card ${
+                  selectedCategory === category.name ? 'selected' : ''
+                }`}
+                onClick={() => {
+                  setSelectedCategory(category.name);
+                  document
+                    .getElementById('marketplace')
+                    ?.scrollIntoView({ behavior: 'smooth' });
                 }}
               >
-                Log out
+                <span className="category-icon">
+                  <Icon size={24} />
+                </span>
+
+                <span>{category.name}</span>
               </button>
-            </>
-          ) : (
-            <button
-              className="outline-button"
-              onClick={() => setShowAuth(true)}
-            >
-              Sign up / Log in
-            </button>
-          )}
+            );
+          })}
+        </div>
+      </section>
+
+
+      {/* Marketplace */}
+      <section className="marketplace-section" id="marketplace">
+
+        <div className="section-heading marketplace-heading">
+          <div>
+            <span className="eyebrow">CAMPUSPLUG MARKETPLACE</span>
+            <h2>Discover What's Available</h2>
+            <p>Explore products and services offered by students.</p>
+          </div>
 
           <button
             className="sell-button"
-            onClick={openNewListing}
+            onClick={() => {
+              if (user) {
+                openNewListing();
+              } else {
+                setShowAuth(true);
+              }
+            }}
           >
-            <Plus size={18} /> Sell an item
-          </button>
-
-          <button
-            className="menu-button"
-            onClick={() => setMobileMenu(!mobileMenu)}
-          >
-            {mobileMenu ? <X /> : <Menu />}
+            <Plus size={17} />
+            Create Listing
           </button>
         </div>
-      </header>
 
-      <main>
 
-        {/* Hero */}
-        <section className="hero">
-          <div className="hero-content">
-            <span className="eyebrow">
-              THE STUDENT MARKETPLACE
-            </span>
+        {/* Search */}
+        <div className="marketplace-search">
+          <Search size={20} />
 
-            <h1>
-              Your Campus.<br />
-              Your <span>Marketplace.</span>
-            </h1>
+          <input
+            type="text"
+            placeholder="Search products, services..."
+            value={searchTerm}
+            onChange={event => setSearchTerm(event.target.value)}
+          />
 
+          {searchTerm && (
+            <button onClick={() => setSearchTerm('')}>
+              <X size={18} />
+            </button>
+          )}
+        </div>
+
+
+        {/* Active Category */}
+        <div className="marketplace-filter">
+          {categories.map(category => (
+            <button
+              key={category.name}
+              className={
+                selectedCategory === category.name ? 'active' : ''
+              }
+              onClick={() => setSelectedCategory(category.name)}
+            >
+              {category.name}
+            </button>
+          ))}
+        </div>
+
+
+        {/* Listings */}
+        {loading ? (
+          <div className="loading-state">
+            <p>Loading marketplace...</p>
+          </div>
+        ) : filteredListings.length === 0 ? (
+          <div className="empty-state">
+            <ShoppingBag size={42} />
+            <h3>No listings found</h3>
             <p>
-              Buy, sell and discover everything you need
-              around your campus. All in one place.
+              Try another search or category. Be the first to post
+              something if nothing is available.
             </p>
 
-            <a href="#marketplace" className="hero-button">
-              Explore marketplace <ArrowUpRight size={18} />
-            </a>
-
-            <div className="hero-location">
-              <MapPin size={16} />
-              Starting at ABU Zaria, Samaru
-            </div>
-          </div>
-
-          <div className="hero-decoration">
-            <div className="hero-card">
-              <ShoppingBag size={48} />
-              <h3>Campus life, simplified.</h3>
-              <p>Find what you need. Sell what you don't.</p>
-              <span>✳ CampusPlug</span>
-            </div>
-          </div>
-        </section>
-
-        {/* Categories */}
-        <section className="categories-section" id="categories">
-          <div className="section-heading">
-            <div>
-              <span className="eyebrow">DISCOVER</span>
-              <h2>Explore categories</h2>
-            </div>
-          </div>
-
-          <div className="category-list">
-            {categories.map(category => {
-              const Icon = category.icon;
-
-              return (
-                <button
-                  key={category.name}
-                  className={
-                    activeCategory === category.name
-                      ? 'category active'
-                      : 'category'
-                  }
-                  onClick={() => setActiveCategory(category.name)}
-                >
-                  <Icon size={19} />
-                  {category.name}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Marketplace */}
-        <section className="marketplace-section" id="marketplace">
-          <div className="marketplace-heading">
-            <div>
-              <span className="eyebrow">CAMPUS MARKETPLACE</span>
-              <h2>Find your next deal.</h2>
-              <p>Discover items and services from fellow students.</p>
-            </div>
-
             <button
-              className="outline-button"
-              onClick={openNewListing}
+              className="sell-button"
+              onClick={() => {
+                if (user) {
+                  openNewListing();
+                } else {
+                  setShowAuth(true);
+                }
+              }}
             >
-              <Plus size={17} /> Post a listing
+              <Plus size={17} />
+              Create a Listing
             </button>
           </div>
-
-          <div className="search-box">
-            <Search size={20} />
-            <input
-              type="text"
-              placeholder="Search books, gadgets, food..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-            />
-          </div>
-
-          <div className="listing-grid">
+        ) : (
+          <div className="listings-grid">
             {filteredListings.map(item => (
-              <article className="listing-card" key={item.id}>
+              <div className="listing-card" key={item.id}>
+
                 <div className="listing-image">
                   <img
-                    src={item.image}
+                    src={item.image_url || fallbackImage}
                     alt={item.title}
-                    onError={e => {
-                      e.currentTarget.src = fallbackImage;
+                    onError={event => {
+                      event.currentTarget.src = fallbackImage;
                     }}
                   />
 
@@ -874,6 +1008,7 @@ function App() {
 
                 <div className="listing-details">
                   <h3>{item.title}</h3>
+
                   <strong>{formatPrice(item.price)}</strong>
 
                   <div className="listing-location">
@@ -881,77 +1016,110 @@ function App() {
                     {item.location}
                   </div>
 
-                  <p>{item.description}</p>
+                  <p className="listing-description">
+                    {item.description}
+                  </p>
 
-                  <a
-                    className="contact-button"
-                    href={`https://wa.me/${String(item.phone || '').replace(/\D/g, '')}?text=${encodeURIComponent(`Hello, I'm interested in your listing: ${item.title}`)}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <MessageCircle size={17} />
-                    Contact seller
-                  </a>
+                  <div className="listing-card-actions">
 
-                  {user && item.sellerId !== user.id && (
-                    <button
-                      className="report-button"
-                      onClick={() => openReportForm(item)}
+                    <a
+                      href={`https://wa.me/${String(item.whatsapp || '').replace(/\D/g, '')}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="contact-seller-button"
                     >
-                      <Flag size={15} />
-                      Report listing
-                    </button>
-                  )}
+                      <MessageCircle size={16} />
+                      Contact Seller
+                    </a>
+
+                    {user && user.id !== item.seller_id && (
+                      <button
+                        className="report-listing-button"
+                        onClick={() => openReportForm(item)}
+                        title="Report listing"
+                      >
+                        <Flag size={16} />
+                      </button>
+                    )}
+
+                  </div>
                 </div>
-              </article>
+
+              </div>
             ))}
           </div>
+        )}
 
-          {filteredListings.length === 0 && (
-            <div className="empty-state">
-              <Search size={35} />
-              <h3>No listings found</h3>
-              <p>Try another search or select a different category.</p>
-            </div>
-          )}
-        </section>
+      </section>
 
-        {/* Sell banner */}
-        <section className="sell-banner" id="about">
-          <div>
-            <span className="eyebrow">GOT SOMETHING TO SELL?</span>
-            <h2>Your next customer might be on campus.</h2>
-            <p>Put your products and services in front of students.</p>
-          </div>
 
-          <button
-            className="sell-button light"
-            onClick={openNewListing}
-          >
-            Start selling <ArrowUpRight size={18} />
-          </button>
-        </section>
+      {/* Sell Banner */}
+      <section className="sell-banner">
+        <div>
+          <span className="eyebrow">GOT SOMETHING TO OFFER?</span>
+          <h2>Turn Your Campus Hustle Into Opportunity.</h2>
+          <p>
+            Reach other students, showcase your products and grow
+            your business with CampusPlug.
+          </p>
+        </div>
 
-      </main>
+        <button
+          className="sell-button"
+          onClick={() => {
+            if (user) {
+              openNewListing();
+            } else {
+              setShowAuth(true);
+            }
+          }}
+        >
+          Start Selling
+          <ArrowUpRight size={18} />
+        </button>
+      </section>
+
 
       {/* Footer */}
-      <footer>
-        <a href="#" className="logo">
-          Campus<span>Plug</span><b>.</b>
-        </a>
+      <footer className="footer">
+        <div className="footer-content">
 
-        <p>Your campus. Your marketplace.</p>
-        <small>© 2026 CampusPlug. Built for students.</small>
+          <div className="footer-brand">
+            <h2>CampusPlug</h2>
+            <p>
+              Connecting students through opportunities,
+              products and services.
+            </p>
+          </div>
+
+          <div className="footer-links">
+            <a href="#home">Home</a>
+            <a href="#marketplace">Marketplace</a>
+            <a href="#categories">Categories</a>
+          </div>
+
+        </div>
+
+        <div className="footer-bottom">
+          <p>
+            © {new Date().getFullYear()} CampusPlug. All rights reserved.
+          </p>
+          <span>Built for students, powered by opportunity.</span>
+        </div>
       </footer>
 
-      {/* Create/Edit Listing Modal */}
-      {showForm && (
+
+      {/* Create / Edit Listing Modal */}
+      {showListingModal && (
         <div className="modal-overlay">
           <div className="listing-modal">
 
             <button
               className="close-modal"
-              onClick={resetListingForm}
+              onClick={() => {
+                setShowListingModal(false);
+                resetForm();
+              }}
             >
               <X />
             </button>
@@ -971,162 +1139,163 @@ function App() {
             </p>
 
             <form onSubmit={handleSubmit}>
-              <label>Item or service name</label>
+
+              <label>Listing Title</label>
               <input
-                required
-                placeholder="e.g. Samsung Galaxy phone"
-                value={form.title}
-                onChange={e =>
-                  setForm({ ...form, title: e.target.value })
+                type="text"
+                value={formData.title}
+                onChange={event =>
+                  setFormData({
+                    ...formData,
+                    title: event.target.value
+                  })
                 }
+                placeholder="What are you selling?"
+                required
               />
 
-              <label>Price (₦)</label>
-              <input
-                required
-                type="number"
-                min="1"
-                placeholder="e.g. 25000"
-                value={form.price}
-                onChange={e =>
-                  setForm({ ...form, price: e.target.value })
+              <label>Description</label>
+              <textarea
+                value={formData.description}
+                onChange={event =>
+                  setFormData({
+                    ...formData,
+                    description: event.target.value
+                  })
                 }
+                placeholder="Describe your product or service..."
+                required
               />
 
               <label>Category</label>
               <select
-                value={form.category}
-                onChange={e =>
-                  setForm({ ...form, category: e.target.value })
+                value={formData.category}
+                onChange={event =>
+                  setFormData({
+                    ...formData,
+                    category: event.target.value
+                  })
                 }
+                required
               >
+                <option value="">Select a category</option>
                 {categories
-                  .filter(c => c.name !== 'All')
-                  .map(c => (
-                    <option key={c.name}>{c.name}</option>
+                  .filter(category => category.name !== 'All')
+                  .map(category => (
+                    <option
+                      key={category.name}
+                      value={category.name}
+                    >
+                      {category.name}
+                    </option>
                   ))}
               </select>
 
-              <label>Campus location</label>
+              <label>Price (₦)</label>
               <input
-                required
-                value={form.location}
-                onChange={e =>
-                  setForm({ ...form, location: e.target.value })
+                type="number"
+                min="0"
+                value={formData.price}
+                onChange={event =>
+                  setFormData({
+                    ...formData,
+                    price: event.target.value
+                  })
                 }
+                placeholder="Enter price"
+                required
               />
 
-              <label>WhatsApp number (with country code)</label>
+              <label>Location</label>
               <input
-                required
-                placeholder="2348012345678"
-                value={form.phone}
-                onChange={e =>
-                  setForm({ ...form, phone: e.target.value })
+                type="text"
+                value={formData.location}
+                onChange={event =>
+                  setFormData({
+                    ...formData,
+                    location: event.target.value
+                  })
                 }
+                placeholder="e.g. ABU Samaru"
+                required
               />
 
-              <label>Product Image</label>
-
-              <label
-                htmlFor="listing-image-input"
-                className="image-upload-box"
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '10px',
-                  padding: '20px',
-                  border: '2px dashed #ccc',
-                  borderRadius: '12px',
-                  cursor: 'pointer',
-                  marginBottom: '15px',
-                  textAlign: 'center'
-                }}
+              <label>Condition</label>
+              <select
+                value={formData.condition}
+                onChange={event =>
+                  setFormData({
+                    ...formData,
+                    condition: event.target.value
+                  })
+                }
+                required
               >
-                {imagePreview ? (
-                  <img
-                    src={imagePreview}
-                    alt="Product preview"
-                    style={{
-                      width: '100%',
-                      maxHeight: '220px',
-                      objectFit: 'contain',
-                      borderRadius: '8px'
-                    }}
-                  />
-                ) : (
-                  <>
-                    <ImagePlus size={35} />
-                    <strong>Select a product image</strong>
-                    <small>JPG, PNG or WebP · Maximum 5MB</small>
-                  </>
-                )}
+                <option value="">Select condition</option>
+                <option value="New">New</option>
+                <option value="Used">Used</option>
+                <option value="Service">Service</option>
+              </select>
+
+              <label>WhatsApp Number</label>
+              <input
+                type="tel"
+                value={formData.whatsapp}
+                onChange={event =>
+                  setFormData({
+                    ...formData,
+                    whatsapp: event.target.value
+                  })
+                }
+                placeholder="e.g. 08012345678"
+                required
+              />
+
+              <label>Listing Image</label>
+              <label className="image-upload-box">
+                <ImagePlus size={25} />
+                <span>
+                  {imageFile
+                    ? imageFile.name
+                    : 'Choose an image from your device'}
+                </span>
+
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageChange}
+                  hidden
+                />
               </label>
 
-              <input
-                id="listing-image-input"
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                onChange={handleImageChange}
-                style={{ display: 'none' }}
-              />
-
               {imagePreview && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (imagePreview.startsWith('blob:')) {
-                      URL.revokeObjectURL(imagePreview);
-                    }
-
-                    setImageFile(null);
-                    setImagePreview('');
-                    setForm({ ...form, image: '' });
-                  }}
-                  style={{
-                    marginBottom: '15px',
-                    padding: '8px 12px',
-                    border: 'none',
-                    borderRadius: '8px',
-                    cursor: 'pointer'
-                  }}
-                >
-                  Remove image
-                </button>
+                <div className="image-preview">
+                  <img src={imagePreview} alt="Listing preview" />
+                </div>
               )}
 
-              <label>Description</label>
-              <textarea
-                required
-                placeholder="Describe your item or service..."
-                value={form.description}
-                onChange={e =>
-                  setForm({ ...form, description: e.target.value })
-                }
-              />
-
               <button
-                className="submit-button"
                 type="submit"
-                disabled={savingListing}
+                className="submit-listing-button"
+                disabled={submitting}
               >
-                {savingListing
-                  ? 'Uploading and saving...'
+                {submitting
+                  ? 'Please wait...'
                   : editingListingId
                     ? 'Save Changes'
-                    : 'Publish listing'}
-
-                {!savingListing && <ArrowUpRight size={18} />}
+                    : 'Publish Listing'}
               </button>
+
             </form>
           </div>
         </div>
-      )}      {/* My Listings Modal */}
-      {showMyListings && user && (
+      )}
+
+
+      {/* My Listings Modal */}
+      {showMyListings && (
         <div className="modal-overlay">
-          <div className="listing-modal">
+          <div className="listing-modal my-listings-modal">
 
             <button
               className="close-modal"
@@ -1135,70 +1304,67 @@ function App() {
               <X />
             </button>
 
-            <span className="eyebrow">SELLER DASHBOARD</span>
+            <span className="eyebrow">YOUR CAMPUSPLUG ACCOUNT</span>
             <h2>My Listings</h2>
+            <p>Manage the products and services you have posted.</p>
 
-            <p>Manage the products and services you've posted.</p>
+            <div className="my-listings-container">
+              {listings.filter(item => item.seller_id === user?.id).length === 0 ? (
+                <div className="empty-state">
+                  <ShoppingBag size={35} />
+                  <h3>No listings yet</h3>
+                  <p>Your listings will appear here.</p>
+                </div>
+              ) : (
+                listings
+                  .filter(item => item.seller_id === user?.id)
+                  .map(item => (
+                    <div className="my-listing-item" key={item.id}>
 
-            {myListings.length === 0 ? (
-              <div className="empty-state">
-                <ShoppingBag size={35} />
-                <h3>No listings yet</h3>
-                <p>Your published listings will appear here.</p>
+                      <img
+                        src={item.image_url || fallbackImage}
+                        alt={item.title}
+                        onError={event => {
+                          event.currentTarget.src = fallbackImage;
+                        }}
+                      />
 
-                <button
-                  className="submit-button"
-                  onClick={() => {
-                    setShowMyListings(false);
-                    openNewListing();
-                  }}
-                >
-                  Post Your First Listing
-                </button>
-              </div>
-            ) : (
-              <div className="my-listings-grid">
-                {myListings.map(item => (
-                  <div className="my-listing-card" key={item.id}>
-                    <img
-                      src={item.image}
-                      alt={item.title}
-                      style={{
-                        width: '100%',
-                        height: '130px',
-                        objectFit: 'cover',
-                        borderRadius: '8px'
-                      }}
-                    />
+                      <div className="my-listing-info">
+                        <h3>{item.title}</h3>
+                        <strong>{formatPrice(item.price)}</strong>
+                        <span>{item.category}</span>
+                      </div>
 
-                    <h3>{item.title}</h3>
-                    <p>{formatPrice(item.price)}</p>
-                    <p>{item.category} · {item.location}</p>
+                      <div className="my-listing-actions">
+                        <button
+                          onClick={() => {
+                            setShowMyListings(false);
+                            openEditListing(item);
+                          }}
+                          title="Edit listing"
+                        >
+                          <Pencil size={17} />
+                        </button>
 
-                    <div className="listing-actions">
-                      <button
-                        onClick={() => handleEditListing(item)}
-                      >
-                        <Pencil size={15} /> Edit
-                      </button>
+                        <button
+                          onClick={() => handleDeleteListing(item.id)}
+                          title="Delete listing"
+                        >
+                          <Trash2 size={17} />
+                        </button>
+                      </div>
 
-                      <button
-                        onClick={() => handleDeleteListing(item.id)}
-                      >
-                        <Trash2 size={15} /> Delete
-                      </button>
                     </div>
-                  </div>
-                ))}
-              </div>
-            )}
+                  ))
+              )}
+            </div>
 
           </div>
         </div>
       )}
 
-      {/* Report Listing Modal */}
-      {showReport && reportingListing && (
+
+      {/* Report Listing Modal */}      {showReport && reportingListing && (
         <div className="modal-overlay">
           <div className="listing-modal">
 
@@ -1219,17 +1385,24 @@ function App() {
             <h2>Report Listing</h2>
 
             <p>
-              Reporting: <strong>{reportingListing.title}</strong>
+              Help us keep CampusPlug safe by reporting suspicious
+              or inappropriate listings.
             </p>
 
             <form onSubmit={handleReportSubmit}>
-              <label>Why are you reporting this listing?</label>
+
+              <div className="reporting-listing-info">
+                <strong>{reportingListing.title}</strong>
+              </div>
+
+              <label>Reason for report</label>
 
               <select
                 value={reportReason}
-                onChange={e => setReportReason(e.target.value)}
+                onChange={event => setReportReason(event.target.value)}
                 required
               >
+                <option value="">Select a reason</option>
                 {reportReasons.map(reason => (
                   <option key={reason} value={reason}>
                     {reason}
@@ -1240,44 +1413,29 @@ function App() {
               <label>Additional details (optional)</label>
 
               <textarea
-                placeholder="Tell us more about the issue..."
                 value={reportDetails}
-                onChange={e => setReportDetails(e.target.value)}
-                maxLength={1000}
+                onChange={event => setReportDetails(event.target.value)}
+                placeholder="Tell us more about the issue..."
               />
 
               <button
                 type="submit"
-                className="submit-button"
-                disabled={submittingReport}
+                className="submit-listing-button"
+                disabled={reportSubmitting}
               >
-                {submittingReport
-                  ? 'Submitting report...'
-                  : 'Submit Report'}
-
-                {!submittingReport && <Flag size={17} />}
+                {reportSubmitting ? 'Submitting...' : 'Submit Report'}
               </button>
+
             </form>
-
-            <p style={{
-              fontSize: '12px',
-              color: '#777',
-              marginTop: '12px'
-            }}>
-              Reports are reviewed by the CampusPlug administration team.
-            </p>
-
           </div>
         </div>
       )}
 
+
       {/* Admin Dashboard */}
       {showAdmin && isAdmin && (
         <div className="modal-overlay">
-          <div
-            className="listing-modal"
-            style={{ maxWidth: '750px' }}
-          >
+          <div className="listing-modal admin-modal">
 
             <button
               className="close-modal"
@@ -1287,184 +1445,121 @@ function App() {
             </button>
 
             <span className="eyebrow">
-              <ShieldCheck size={16} /> ADMINISTRATION
+              CAMPUSPLUG ADMINISTRATION
             </span>
 
             <h2>Admin Dashboard</h2>
 
             <p>
-              Review reports and help keep CampusPlug safe.
+              Review reports and take appropriate moderation actions.
             </p>
 
-            <div style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: '12px',
-              margin: '20px 0'
-            }}>
+            <div className="admin-report-summary">
               <div>
-                <strong style={{ fontSize: '28px' }}>
-                  {reports.filter(r => r.status === 'pending').length}
-                </strong>
-                <p>Pending reports</p>
+                <strong>{reports.length}</strong>
+                <span>Total Reports</span>
               </div>
 
-              <button
-                className="outline-button"
-                onClick={fetchReports}
-                disabled={loadingReports}
-              >
-                {loadingReports ? 'Refreshing...' : 'Refresh reports'}
-              </button>
+              <div>
+                <strong>
+                  {reports.filter(report => report.status === 'pending').length}
+                </strong>
+                <span>Pending</span>
+              </div>
+
+              <div>
+                <strong>
+                  {reports.filter(report => report.status === 'action_taken').length}
+                </strong>
+                <span>Actions Taken</span>
+              </div>
             </div>
 
-            {loadingReports ? (
-              <div className="empty-state">
-                <p>Loading reports...</p>
-              </div>
-            ) : reports.length === 0 ? (
-              <div className="empty-state">
-                <ShieldCheck size={35} />
-                <h3>No reports yet</h3>
-                <p>New student reports will appear here.</p>
-              </div>
-            ) : (
-              <div style={{
-                display: 'grid',
-                gap: '16px'
-              }}>
-                {reports.map(report => (
-                  <div
-                    key={report.id}
-                    style={{
-                      border: '1px solid #e5e5e5',
-                      borderRadius: '12px',
-                      padding: '16px'
-                    }}
-                  >
-                    <div style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      flexWrap: 'wrap',
-                      gap: '10px'
-                    }}>
-                      <strong>{report.reason}</strong>
+            <div className="admin-reports-list">
 
-                      <span style={{
-                        padding: '5px 10px',
-                        borderRadius: '20px',
-                        background:
-                          report.status === 'pending'
-                            ? '#fff3cd'
-                            : report.status === 'action_taken'
-                              ? '#f8d7da'
-                              : '#d1e7dd',
-                        fontSize: '12px'
-                      }}>
-                        {report.status.replace('_', ' ').toUpperCase()}
+              {reportsLoading ? (
+                <p className="notification-empty">
+                  Loading reports...
+                </p>
+              ) : reports.length === 0 ? (
+                <div className="empty-state">
+                  <ShieldCheck size={35} />
+                  <h3>No reports found</h3>
+                  <p>There are currently no reports to review.</p>
+                </div>
+              ) : (
+                reports.map(report => (
+                  <div className="admin-report-card" key={report.id}>
+
+                    <div className="admin-report-heading">
+                      <div>
+                        <span className="eyebrow">
+                          REPORT #{String(report.id).slice(0, 8)}
+                        </span>
+
+                        <h3>
+                          {report.listings?.title || 'Listing unavailable'}
+                        </h3>
+                      </div>
+
+                      <span className={`report-status ${report.status}`}>
+                        {report.status?.replace('_', ' ')}
                       </span>
                     </div>
 
-                    <h3 style={{ marginTop: '12px' }}>
-                      {report.listing?.title || 'Listing unavailable'}
-                    </h3>
+                    <div className="admin-report-details">
+                      <p>
+                        <strong>Reason:</strong> {report.reason}
+                      </p>
 
-                    {report.listing && (
-                      <>
+                      {report.details && (
                         <p>
-                          Price: {formatPrice(report.listing.price)}
+                          <strong>Details:</strong> {report.details}
                         </p>
+                      )}
 
-                        <p>
-                          Listing status: {report.listing.status}
-                        </p>
-                      </>
-                    )}
+                      <small>
+                        Reported: {new Date(report.created_at).toLocaleString()}
+                      </small>
+                    </div>
 
-                    <p style={{
-                      marginTop: '10px',
-                      lineHeight: '1.6'
-                    }}>
-                      {report.details || 'No additional details provided.'}
-                    </p>
+                    <div className="admin-report-actions">
 
-                    <small style={{ color: '#777' }}>
-                      Reported: {new Date(
-                        report.created_at
-                      ).toLocaleString()}
-                    </small>
-
-                    {report.status === 'pending' && (
-                      <div style={{
-                        display: 'flex',
-                        gap: '10px',
-                        flexWrap: 'wrap',
-                        marginTop: '15px'
-                      }}>
-                        <button
-                          className="outline-button"
-                          disabled={adminActionLoading === report.id}
-                          onClick={() =>
-                            updateReportStatus(report.id, 'reviewed')
-                          }
-                        >
-                          Mark Reviewed
-                        </button>
-
-                        <button
-                          className="outline-button"
-                          disabled={adminActionLoading === report.id}
-                          onClick={() =>
-                            updateReportStatus(report.id, 'dismissed')
-                          }
-                        >
-                          Dismiss
-                        </button>
-
-                        {report.listing && (
-                          <button
-                            className="submit-button"
-                            style={{ background: '#b42318' }}
-                            disabled={adminActionLoading === report.id}
-                            onClick={() =>
-                              removeReportedListing(report)
-                            }
-                          >
-                            {adminActionLoading === report.id
-                              ? 'Processing...'
-                              : 'Remove Listing'}
-                            <Trash2 size={16} />
-                          </button>
-                        )}
-                      </div>
-                    )}
-
-                    {report.status === 'reviewed' && report.listing && (
                       <button
-                        className="submit-button"
-                        style={{
-                          background: '#b42318',
-                          marginTop: '15px'
-                        }}
-                        disabled={adminActionLoading === report.id}
-                        onClick={() =>
-                          removeReportedListing(report)
-                        }
+                        onClick={() => updateReportStatus(report.id, 'reviewed')}
+                        disabled={report.status === 'reviewed'}
                       >
-                        Remove Listing <Trash2 size={16} />
+                        Mark Reviewed
                       </button>
-                    )}
+
+                      <button
+                        onClick={() => updateReportStatus(report.id, 'dismissed')}
+                        disabled={report.status === 'dismissed'}
+                      >
+                        Dismiss
+                      </button>
+
+                      <button
+                        className="remove-reported-listing"
+                        onClick={() => removeReportedListing(report)}
+                        disabled={report.status === 'action_taken'}
+                      >
+                        <Trash2 size={15} />
+                        Remove Listing
+                      </button>
+
+                    </div>
+
                   </div>
-                ))}
-              </div>
-            )}
+                ))
+              )}
+
+            </div>
 
           </div>
         </div>
       )}
+
 
       {/* Profile Modal */}
       {showProfile && user && (
@@ -1473,97 +1568,85 @@ function App() {
 
             <button
               className="close-modal"
-              onClick={() => {
-                setShowProfile(false);
-                setEditProfile(false);
-              }}
+              onClick={() => setShowProfile(false)}
             >
               <X />
             </button>
 
-            <span className="eyebrow">YOUR ACCOUNT</span>
+            <span className="eyebrow">
+              YOUR ACCOUNT
+            </span>
+
             <h2>My Profile</h2>
 
-            {editProfile ? (
-              <form onSubmit={handleProfileSave}>
-                <label>Full name</label>
-                <input
-                  required
-                  value={profileForm.full_name}
-                  onChange={e =>
-                    setProfileForm({
-                      ...profileForm,
-                      full_name: e.target.value
-                    })
-                  }
-                />
+            <p>
+              Keep your contact information up to date.
+            </p>
 
-                <label>University</label>
-                <input
-                  value={profileForm.university}
-                  onChange={e =>
-                    setProfileForm({
-                      ...profileForm,
-                      university: e.target.value
-                    })
-                  }
-                />
+            <form onSubmit={handleProfileSave}>
 
-                <label>WhatsApp number</label>
-                <input
-                  value={profileForm.whatsapp}
-                  onChange={e =>
-                    setProfileForm({
-                      ...profileForm,
-                      whatsapp: e.target.value
-                    })
-                  }
-                />
+              <label>Full Name</label>
 
-                <button
-                  className="submit-button"
-                  type="submit"
-                  disabled={savingProfile}
-                >
-                  {savingProfile ? 'Saving...' : 'Save Profile'}
-                </button>
-              </form>
-            ) : (
-              <div className="profile-details">
-                <h3>
-                  {profile?.full_name ||
-                    user.user_metadata?.full_name ||
-                    'Student'}
-                </h3>
+              <input
+                type="text"
+                value={profileData.full_name}
+                onChange={event =>
+                  setProfileData({
+                    ...profileData,
+                    full_name: event.target.value
+                  })
+                }
+                placeholder="Enter your full name"
+                required
+              />
 
-                <p>{user.email}</p>
+              <label>University</label>
 
-                <p>
-                  {profile?.university || 'University not added'}
-                </p>
+              <input
+                type="text"
+                value={profileData.university}
+                onChange={event =>
+                  setProfileData({
+                    ...profileData,
+                    university: event.target.value
+                  })
+                }
+                placeholder="Enter your university"
+              />
 
-                <p>
-                  {profile?.whatsapp || 'WhatsApp number not added'}
-                </p>
+              <label>WhatsApp Number</label>
 
-                <button
-                  className="submit-button"
-                  onClick={openProfileEditor}
-                >
-                  <Pencil size={17} /> Edit Profile
-                </button>
-              </div>
-            )}
+              <input
+                type="tel"
+                value={profileData.whatsapp}
+                onChange={event =>
+                  setProfileData({
+                    ...profileData,
+                    whatsapp: event.target.value
+                  })
+                }
+                placeholder="Enter your WhatsApp number"
+              />
 
+              <button
+                type="submit"
+                className="submit-listing-button"
+                disabled={profileLoading}
+              >
+                {profileLoading ? 'Saving...' : 'Save Profile'}
+              </button>
+
+            </form>
           </div>
         </div>
       )}
+
 
       {/* Authentication Modal */}
       {showAuth && (
         <Auth
           onClose={() => setShowAuth(false)}
-          onAuthSuccess={() => setShowAuth(false)}
+          onAuthSuccess={handleAuthSuccess}
         />
       )}
 
