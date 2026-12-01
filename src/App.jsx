@@ -704,7 +704,6 @@ function App() {
     '₦' + Number(price).toLocaleString('en-NG');
 
   return (
-    <div className="app">  return (
     <div className="app">
 
       {/* Navigation */}
