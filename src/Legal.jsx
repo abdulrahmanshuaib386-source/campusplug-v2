@@ -1,13 +1,23 @@
 import React from 'react';
-import { X, ArrowLeft, ShieldCheck, FileText, Lock, Mail, MessageCircle } from 'lucide-react';
+import {
+  X,
+  ArrowLeft,
+  ShieldCheck,
+  FileText,
+  Lock,
+  Mail,
+  MessageCircle
+} from 'lucide-react';
 
 const supportEmail = 'abdulrahmanshuaib386@gmail.com';
 const supportPhone = '2349076996769';
 
 const legalContent = {
+
   terms: {
     title: 'Terms & Conditions',
     subtitle: 'The rules that guide your use of CampusPlug.',
+
     sections: [
       {
         heading: '1. About CampusPlug',
@@ -48,7 +58,18 @@ CampusPlug does not permit listings involving stolen goods, counterfeit products
 You are responsible for exercising reasonable caution when arranging purchases, meetings and transactions.
 
 Do not share passwords, verification codes or other sensitive account information with other users.`
-      },      {
+      },
+      {
+        heading: '6. Payments and Transactions',
+        text: `CampusPlug currently operates as a connection-based marketplace.
+
+Buyers and sellers communicate, negotiate and complete their transactions independently.
+
+CampusPlug does not process payments, hold funds, provide escrow services or collect commissions on transactions.
+
+CampusPlug is not a party to agreements made between buyers and sellers. Users are responsible for verifying transaction details and deciding whether to proceed.`
+      },
+      {
         heading: '7. Prohibited Activities',
         text: `You must not use CampusPlug to:
 
@@ -110,12 +131,16 @@ Continued use of the platform after changes are published means you accept the u
       },
       {
         heading: '15. Contact Us',
-        text: `For questions, complaints or enquiries about these Terms, contact CampusPlug through the official support channels provided below.`
+        text: `For questions, complaints or enquiries about these Terms, contact CampusPlug.
+
+Email: ${supportEmail}
+WhatsApp: 09076996769`
       }
     ]
   },  privacy: {
     title: 'Privacy Policy',
     subtitle: 'How CampusPlug collects, uses and protects your information.',
+
     sections: [
       {
         heading: '1. Introduction',
@@ -198,15 +223,6 @@ Where information is no longer needed, we will take reasonable steps to delete o
 You can contact us using the support details below to make a privacy-related request.`
       },
       {
-        heading: '6. Payments and Transactions',
-        text: `CampusPlug currently operates as a connection-based marketplace.
-
-Buyers and sellers communicate, negotiate and complete their transactions independently.
-
-CampusPlug does not process payments, hold funds, provide escrow services or collect commissions on transactions.
-
-CampusPlug is not a party to agreements made between buyers and sellers. Users are responsible for verifying transaction details and deciding whether to proceed.`
-      },      {
         heading: '9. Cookies and Similar Technologies',
         text: `CampusPlug and its service providers may use essential storage technologies where necessary for authentication, security and basic platform functionality.
 
@@ -237,12 +253,15 @@ The latest version will be published on CampusPlug with its effective date.`
         text: `For questions, complaints or requests concerning your personal information, contact us through the official support channels below.
 
 Email: ${supportEmail}
-WhatsApp: +${supportPhone}`
+WhatsApp: 09076996769`
       }
     ]
-  },  safety: {
+  },
+
+  safety: {
     title: 'Safety Guidelines',
     subtitle: 'Smart habits for safer buying and selling on campus.',
+
     sections: [
       {
         heading: '1. Before You Buy',
@@ -308,11 +327,11 @@ Following these guidelines can reduce risks, but CampusPlug cannot guarantee the
       {
         heading: '9. Contact Support',
         text: `Email: ${supportEmail}
-WhatsApp: +${supportPhone}`
+WhatsApp: 09076996769`
       }
     ]
   }
-};export default function Legal({ page, onClose }) {
+};export default function Legal({ page, onClose, onNavigate }) {
   const content = legalContent[page];
 
   if (!content) return null;
@@ -322,17 +341,24 @@ WhatsApp: +${supportPhone}`
       <div className="legal-page">
 
         <header className="legal-header">
-          <button onClick={onClose} className="legal-back">
+          <button
+            onClick={onClose}
+            className="legal-back"
+          >
             <ArrowLeft size={18} />
             Back to CampusPlug
           </button>
 
-          <button onClick={onClose} className="legal-close">
+          <button
+            onClick={onClose}
+            className="legal-close"
+            aria-label="Close legal page"
+          >
             <X size={22} />
           </button>
         </header>
 
-        <div className="legal-content">
+        <main className="legal-content">
 
           <div className="legal-icon">
             {page === 'terms' && <FileText size={28} />}
@@ -345,21 +371,33 @@ WhatsApp: +${supportPhone}`
           </span>
 
           <h1>{content.title}</h1>
-          <p className="legal-subtitle">{content.subtitle}</p>
+
+          <p className="legal-subtitle">
+            {content.subtitle}
+          </p>
 
           <p className="legal-date">
             Effective Date: 2 December 2026
           </p>
 
           {content.sections.map((section, index) => (
-            <section className="legal-section" key={index}>
+            <section
+              className="legal-section"
+              key={index}
+            >
               <h2>{section.heading}</h2>
+
               <p>{section.text}</p>
             </section>
           ))}
 
           <div className="legal-contact">
             <h2>Contact CampusPlug</h2>
+
+            <p>
+              Have questions, complaints or need assistance?
+              Reach our support team through either channel.
+            </p>
 
             <a href={`mailto:${supportEmail}`}>
               <Mail size={18} />
@@ -369,7 +407,7 @@ WhatsApp: +${supportPhone}`
             <a
               href={`https://wa.me/${supportPhone}`}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
             >
               <MessageCircle size={18} />
               09076996769 — WhatsApp
@@ -377,20 +415,31 @@ WhatsApp: +${supportPhone}`
           </div>
 
           <div className="legal-navigation">
-            <button onClick={() => window.location.hash = 'terms'}>
-              Terms
+            <button
+              onClick={() => onNavigate('terms')}
+            >
+              Terms & Conditions
             </button>
 
-            <button onClick={() => window.location.hash = 'privacy'}>
-              Privacy
+            <button
+              onClick={() => onNavigate('privacy')}
+            >
+              Privacy Policy
             </button>
 
-            <button onClick={() => window.location.hash = 'safety'}>
-              Safety
+            <button
+              onClick={() => onNavigate('safety')}
+            >
+              Safety Guidelines
             </button>
           </div>
 
-        </div>
+          <div className="legal-bottom">
+            © {new Date().getFullYear()} CampusPlug.
+            All rights reserved.
+          </div>
+
+        </main>
       </div>
     </div>
   );
