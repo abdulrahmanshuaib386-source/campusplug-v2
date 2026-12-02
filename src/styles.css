@@ -2851,4 +2851,177 @@ footer small {
   .seller-refresh-button {
     margin-left: auto;
   }
+}/* PURCHASE TRACKING */
+
+.purchase-tracking-page {
+  max-width: 1100px;
+  margin: auto;
+  padding: 25px 18px 60px;
+  color: #202938;
+}
+
+.purchase-tracking-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+  margin-bottom: 30px;
+}
+
+.purchase-tracking-header button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 9px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.purchase-tracking-header span {
+  color: #159568;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.purchase-tracking-header h1 {
+  margin: 8px 0;
+  font-size: 27px;
+}
+
+.purchase-tracking-header p {
+  max-width: 550px;
+  color: #718096;
+  line-height: 1.6;
+}
+
+.purchase-tracking-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+
+.purchase-tracking-card {
+  overflow: hidden;
+  border: 1px solid #edf0f2;
+  border-radius: 13px;
+  background: white;
+}
+
+.purchase-tracking-card img {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  display: block;
+}
+
+.purchase-tracking-content {
+  padding: 17px;
+}
+
+.purchase-tracking-content > span {
+  color: #b7791f;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.purchase-tracking-content h3 {
+  margin: 12px 0 8px;
+  font-size: 17px;
+}
+
+.purchase-tracking-content > strong {
+  color: #159568;
+  font-size: 18px;
+}
+
+.purchase-tracking-content p {
+  color: #718096;
+  font-size: 13px;
+}
+
+.purchase-tracking-content > button {
+  width: 100%;
+  padding: 12px;
+  margin-top: 12px;
+  background: #159568;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.purchase-tracking-content > button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}.purchase-recorded-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  margin-top: 12px;
+  background: #dcfce7;
+  color: #087443;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.purchase-tracking-empty {
+  padding: 45px 20px;
+  text-align: center;
+  background: #f8fafc;
+  border-radius: 13px;
+  color: #718096;
+}
+
+.purchase-tracking-empty svg {
+  color: #159568;
+}
+
+.purchase-tracking-empty h3 {
+  color: #202938;
+}
+
+.purchase-tracking-message {
+  text-align: center;
+  padding: 30px;
+  color: #718096;
+}
+
+.purchase-tracking-error {
+  padding: 14px;
+  margin-bottom: 20px;
+  background: #fff0ee;
+  color: #b42318;
+  border-radius: 9px;
+}
+
+@media (max-width: 750px) {
+  .purchase-tracking-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .purchase-tracking-header {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .purchase-tracking-page {
+    padding: 18px 12px 45px;
+  }
+
+  .purchase-tracking-header h1 {
+    font-size: 22px;
+  }
+
+  .purchase-tracking-grid {
+    grid-template-columns: 1fr;
+  }
 }
