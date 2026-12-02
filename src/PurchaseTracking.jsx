@@ -209,8 +209,6 @@ export default function PurchaseTracking({ onBack }) {
         </div>
       )}
 
-    </div>
-  );
-}    </div>
+       </div>
   );
 }
