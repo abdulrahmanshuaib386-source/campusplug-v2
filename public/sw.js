@@ -1,13 +1,24 @@
-const CACHE_NAME = "campusplug-v2";
-const APP_CACHE = "campusplug-app-v2";
+const CACHE_NAME = "campusplug-static-v3";
+const APP_CACHE = "campusplug-app-v3";
 
 const OFFLINE_URL = "/";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(APP_CACHE).then(async (cache) => {
-      await cache.add(OFFLINE_URL);
-    })
+    (async () => {
+      try {
+        const cache = await caches.open(APP_CACHE);
+        const response = await fetch(OFFLINE_URL, {
+          cache: "reload"
+        });
+
+        if (response.ok) {
+          await cache.put(OFFLINE_URL, response);
+        }
+      } catch (error) {
+        console.warn("Offline page not cached:", error);
+      }
+    })()
   );
 
   self.skipWaiting();
@@ -15,8 +26,10 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
+    (async () => {
+      const keys = await caches.keys();
+
+      await Promise.all(
         keys
           .filter(
             (key) =>
@@ -25,11 +38,11 @@ self.addEventListener("activate", (event) => {
               key !== APP_CACHE
           )
           .map((key) => caches.delete(key))
-      )
-    )
-  );
+      );
 
-  self.clients.claim();
+      await self.clients.claim();
+    })()
+  );
 });
 
 self.addEventListener("fetch", (event) => {
@@ -53,29 +66,36 @@ self.addEventListener("fetch", (event) => {
   // Network-first for website navigation.
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
+      (async () => {
+        try {
+          const response = await fetch(request);
 
-            caches.open(APP_CACHE).then((cache) => {
-              cache.put(OFFLINE_URL, copy);
-            });
+          if (response.ok) {
+            const cache = await caches.open(APP_CACHE);
+            await cache.put(OFFLINE_URL, response.clone());
           }
 
           return response;
-        })
-        .catch(async () => {
-          return (
-            await caches.match(OFFLINE_URL)
+        } catch (error) {
+          const cached = await caches.match(OFFLINE_URL);
+
+          return cached || new Response(
+            "<h1>CampusPlug</h1><p>You are offline. Please reconnect.</p>",
+            {
+              status: 503,
+              headers: {
+                "Content-Type": "text/html"
+              }
+            }
           );
-        })
+        }
+      })()
     );
 
     return;
   }
 
-  // Cache only static assets.
+  // Only handle static assets.
   const isStaticAsset = [
     "script",
     "style",
@@ -85,11 +105,10 @@ self.addEventListener("fetch", (event) => {
 
   if (!isStaticAsset) return;
 
+  // Network-first prevents outdated assets being served.
   event.respondWith(
-    caches.open(CACHE_NAME).then(async (cache) => {
-      const cached = await cache.match(request);
-
-      if (cached) return cached;
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
 
       try {
         const response = await fetch(request);
@@ -100,11 +119,13 @@ self.addEventListener("fetch", (event) => {
 
         return response;
       } catch (error) {
-        return new Response("Offline", {
+        const cached = await cache.match(request);
+
+        return cached || new Response("Offline", {
           status: 503,
           statusText: "Service Unavailable"
         });
       }
-    })
+    })()
   );
 });
