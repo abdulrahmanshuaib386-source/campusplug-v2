@@ -1,26 +1,32 @@
-const CACHE_NAME = "campusplug-v1";
+const CACHE_NAME = "campusplug-v2";
+const APP_CACHE = "campusplug-app-v2";
 
 const OFFLINE_URL = "/";
 
 self.addEventListener("install", (event) => {
-  self.skipWaiting();
-
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.add(OFFLINE_URL);
+    caches.open(APP_CACHE).then(async (cache) => {
+      await cache.add(OFFLINE_URL);
     })
   );
+
+  self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames
-          .filter((name) => name !== CACHE_NAME)
-          .map((name) => caches.delete(name))
-      );
-    })
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys
+          .filter(
+            (key) =>
+              key.startsWith("campusplug-") &&
+              key !== CACHE_NAME &&
+              key !== APP_CACHE
+          )
+          .map((key) => caches.delete(key))
+      )
+    )
   );
 
   self.clients.claim();
@@ -33,10 +39,18 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
 
-  // Do not interfere with external services or Supabase.
+  // Ignore external services, including Supabase.
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for page navigation.
+  // Never cache API or authentication requests.
+  if (
+    url.pathname.startsWith("/api/") ||
+    url.pathname.includes("auth")
+  ) {
+    return;
+  }
+
+  // Network-first for website navigation.
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request)
@@ -44,8 +58,8 @@ self.addEventListener("fetch", (event) => {
           if (response.ok) {
             const copy = response.clone();
 
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(request, copy);
+            caches.open(APP_CACHE).then((cache) => {
+              cache.put(OFFLINE_URL, copy);
             });
           }
 
@@ -53,8 +67,6 @@ self.addEventListener("fetch", (event) => {
         })
         .catch(async () => {
           return (
-            await caches.match(request)
-          ) || (
             await caches.match(OFFLINE_URL)
           );
         })
@@ -63,22 +75,36 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Cache-first for local static assets.
+  // Cache only static assets.
+  const isStaticAsset = [
+    "script",
+    "style",
+    "image",
+    "font"
+  ].includes(request.destination);
+
+  if (!isStaticAsset) return;
+
   event.respondWith(
-    caches.match(request).then((cached) => {
+    caches.open(CACHE_NAME).then(async (cache) => {
+      const cached = await cache.match(request);
+
       if (cached) return cached;
 
-      return fetch(request).then((response) => {
-        if (response.ok) {
-          const copy = response.clone();
+      try {
+        const response = await fetch(request);
 
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(request, copy);
-          });
+        if (response.ok) {
+          await cache.put(request, response.clone());
         }
 
         return response;
-      });
+      } catch (error) {
+        return new Response("Offline", {
+          status: 503,
+          statusText: "Service Unavailable"
+        });
+      }
     })
   );
 });
