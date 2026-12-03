@@ -1,38 +1,101 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<link rel="manifest" href="/manifest.webmanifest" />
-<meta name="theme-color" content="#0f172a" />
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#153f34" />
-  <meta name="description" content="CampusPlug — Your Campus. Your Marketplace." />
-  <title>CampusPlug | Your Campus. Your Marketplace.</title>
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  />
+
+  <!-- App Identity -->
+  <title>CampusPlug NG | Your Campus. Your Marketplace.</title>
+
+  <meta
+    name="description"
+    content="CampusPlug NG connects students across different campuses to buy, sell, discover opportunities and access digital learning."
+  />
+
+  <meta name="application-name" content="CampusPlug NG" />
+
+  <!-- PWA Configuration -->
+  <link
+    rel="manifest"
+    href="/manifest.webmanifest"
+  />
+
+  <meta
+    name="theme-color"
+    content="#0f172a"
+  />
+
+  <meta name="mobile-web-app-capable" content="yes" />
+
+  <meta
+    name="apple-mobile-web-app-capable"
+    content="yes"
+  />
+
+  <meta
+    name="apple-mobile-web-app-status-bar-style"
+    content="black-translucent"
+  />
+
+  <meta
+    name="apple-mobile-web-app-title"
+    content="CampusPlug"
+  />
+
+  <!-- Official CampusPlug Logo -->
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="/Campusplug-icon.svg"
+  />
+
+  <link
+    rel="apple-touch-icon"
+    href="/Campusplug-icon.svg"
+  />
+
+  <!-- Browser Appearance -->
+  <meta name="color-scheme" content="light" />
+
 </head>
+
 <body>
+
   <div id="root"></div>
-  <script type="module" src="/src/main.jsx"></script>
-<script>
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker
-        .register("/sw.js")
-        .then(() => console.log("CampusPlug app ready"))
-        .catch((error) =>
-          console.error("Service Worker failed:", error)
-        );
-    });
-  }
-<script>
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/sw.js")
-      .then(registration => {
-        console.log("CampusPlug PWA connected:", registration.scope);
-      })
-      .catch(error => {
-        console.error("PWA registration failed:", error);
+
+  <!-- Main React Application -->
+  <script
+    type="module"
+    src="/src/main.jsx"
+  ></script>
+
+  <!-- PWA Service Worker -->
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+
+        navigator.serviceWorker
+          .register("/sw.js")
+          .then((registration) => {
+            console.log(
+              "CampusPlug NG PWA connected:",
+              registration.scope
+            );
+          })
+          .catch((error) => {
+            console.error(
+              "CampusPlug PWA registration failed:",
+              error
+            );
+          });
+
       });
-  }
-</script>
+    }
+  </script>
+
 </body>
 </html>
