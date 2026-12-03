@@ -23,6 +23,16 @@
         );
     });
   }
+<script>
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js")
+      .then(registration => {
+        console.log("CampusPlug PWA connected:", registration.scope);
+      })
+      .catch(error => {
+        console.error("PWA registration failed:", error);
+      });
+  }
 </script>
 </body>
 </html>
