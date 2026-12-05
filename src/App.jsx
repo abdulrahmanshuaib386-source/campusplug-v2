@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+I'mimport React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import Auth from './Auth';
 import Notifications from './Notifications';
@@ -612,7 +612,28 @@ const [userSearch, setUserSearch] = useState('');
     } finally {
       setLoadingReports(false);
     }
-  };
+  };// Fetch registered users
+const fetchUsers = async () => {
+  if (!isAdmin) return;
+
+  setLoadingUsers(true);
+
+  try {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('id, full_name, university, whatsapp, created_at')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    setUsers(data || []);
+  } catch (error) {
+    console.error('Fetch users error:', error);
+    alert('Could not load users: ' + error.message);
+  } finally {
+    setLoadingUsers(false);
+  }
+};
 
   // Open admin dashboard
   const openAdminDashboard = async () => {
