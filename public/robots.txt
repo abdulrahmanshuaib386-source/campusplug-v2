@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://campusplug-v2-fsj8-black.vercel.app/sitemap.xml
