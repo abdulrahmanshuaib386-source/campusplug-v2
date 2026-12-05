@@ -90,6 +90,11 @@ function App() {
   const [reports, setReports] = useState([]);
   const [loadingReports, setLoadingReports] = useState(false);
   const [adminActionLoading, setAdminActionLoading] = useState(null);
+// User Management
+const [adminTab, setAdminTab] = useState('reports');
+const [users, setUsers] = useState([]);
+const [loadingUsers, setLoadingUsers] = useState(false);
+const [userSearch, setUserSearch] = useState('');
 
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
