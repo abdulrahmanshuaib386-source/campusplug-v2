@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+
+  <!-- SUPPORT -->
+  <symbol id="support" viewBox="0 0 24 24">
+    <path d="M4 13v-2a8 8 0 0 1 16 0v2"/>
+    <rect x="3" y="12" width="4" height="7" rx="2"/>
+    <rect x="17" y="12" width="4" height="7" rx="2"/>
+    <path d="M17 19a5 5 0 0 1-5 3h-2"/>
+  </symbol>
+
+  <!-- SETTINGS -->
+  <symbol id="settings" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="3"/>
+    <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 3.1-.2-.1a1.7 1.7 0 0 0-1.8.2l-.2.1h-3.6l-.1-.2a1.7 1.7 0 0 0-1.5-1.1l-.2-.1-3.1-1.8.1-.2a1.7 1.7 0 0 0-.2-1.8l-.1-.2v-3.6l.2-.1a1.7 1.7 0 0 0 1.1-1.5l.1-.2 1.8-3.1.2.1a1.7 1.7 0 0 0 1.8-.2l.2-.1h3.6l.1.2a1.7 1.7 0 0 0 1.5 1.1l.2.1 3.1 1.8-.1.2a1.7 1.7 0 0 0 .2 1.8l.1.2z"/>
+  </symbol>
+
+  <!-- NOTIFICATIONS -->
+  <symbol id="notifications" viewBox="0 0 24 24">
+    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+    <path d="M10 21h4"/>
+  </symbol>
+
+  <!-- LOGOUT -->
+  <symbol id="logout" viewBox="0 0 24 24">
+    <path d="M10 17l5-5-5-5"/>
+    <path d="M15 12H3"/>
+    <path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/>
+  </symbol>
+
+  <!-- ELECTRONICS -->
+  <symbol id="electronics" viewBox="0 0 24 24">
+    <rect x="5" y="2" width="14" height="20" rx="2"/>
+    <path d="M10 18h4"/>
+  </symbol>
+
+  <!-- FASHION -->
+  <symbol id="fashion" viewBox="0 0 24 24">
+    <path d="M8 4l4-2 4 2 5 4-3 4-2-2v12H8V10l-2 2-3-4z"/>
+  </symbol>
+
+  <!-- BOOKS -->
+  <symbol id="books" viewBox="0 0 24 24">
+    <path d="M4 4a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2z"/>
+    <path d="M4 17a2 2 0 0 1 2-2h13"/>
+    <path d="M9 6h6"/>
+  </symbol>
+
+  <!-- FURNITURE -->
+  <symbol id="furniture" viewBox="0 0 24 24">
+    <path d="M4 11V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/>
+    <path d="M3 11h18v7H3z"/>
+    <path d="M5 18v3M19 18v3"/>
+  </symbol>
+
+  <!-- SERVICES -->
+  <symbol id="services" viewBox="0 0 24 24">
+    <path d="M14 6l4 4"/>
+    <path d="M3 21l8-8"/>
+    <path d="M14 3a5 5 0 0 0 6 6l-4 4-6-6z"/>
+    <path d="M3 21l5-1 1-5"/>
+  </symbol>
+
+  <!-- SEARCH -->
+  <symbol id="search" viewBox="0 0 24 24">
+    <circle cx="11" cy="11" r="7"/>
+    <path d="M20 20l-4-4"/>
+  </symbol>
+
+  <!-- SHOPPING BAG -->
+  <symbol id="shopping-bag" viewBox="0 0 24 24">
+    <path d="M5 8h14l1 13H4z"/>
+    <path d="M9 8V6a3 3 0 0 1 6 0v2"/>
+  </symbol>
+
+  <!-- LOCATION -->
+  <symbol id="location" viewBox="0 0 24 24">
+    <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/>
+    <circle cx="12" cy="10" r="2.5"/>
+  </symbol>
+
+  <!-- FAVORITES -->
+  <symbol id="favorites" viewBox="0 0 24 24">
+    <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>
+  </symbol>
+
+</svg>
