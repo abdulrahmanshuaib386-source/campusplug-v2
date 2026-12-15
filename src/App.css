@@ -1,3 +1,4 @@
+
 /* =========================================================
    CAMPUSPLUG NG — GLOBAL DESIGN SYSTEM
    Premium Student Marketplace
@@ -1576,5 +1577,288 @@
 
   .cp-nav-actions {
     gap: 5px;
+  }
+}
+/* ================= HERO COMPONENT ================= */
+
+.cp-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 610px;
+  overflow: hidden;
+  background: var(--cp-green-dark);
+  isolation: isolate;
+}
+
+.cp-hero-background {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+
+.cp-hero-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.cp-photo-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(2, 42, 34, 0.94) 0%,
+      rgba(3, 54, 43, 0.85) 48%,
+      rgba(3, 54, 43, 0.35) 100%
+    );
+}
+
+.cp-hero-content {
+  position: relative;
+  z-index: 2;
+  width: min(1200px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 75px 0 90px;
+}
+
+.cp-hero-copy {
+  max-width: 720px;
+  color: white;
+}
+
+.cp-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 22px;
+  padding: 9px 14px;
+  border: 1px solid rgba(255,255,255,0.22);
+  border-radius: 30px;
+  background: rgba(255,255,255,0.10);
+  color: #d7f5e8;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.2px;
+}
+
+.cp-hero-copy h1 {
+  margin: 0;
+  color: white;
+  font-family: var(--cp-font-heading);
+  font-size: clamp(43px, 6vw, 70px);
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -2.5px;
+}
+
+.cp-hero-copy h1 span {
+  color: #8be0b9;
+}
+
+.cp-hero-copy p {
+  max-width: 570px;
+  margin: 23px 0 26px;
+  color: rgba(255,255,255,0.86);
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+/* SEARCH BAR */
+
+.cp-hero-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(650px, 100%);
+  min-height: 68px;
+  padding: 8px 9px 8px 20px;
+  border: 1px solid rgba(255,255,255,0.45);
+  border-radius: 15px;
+  background: white;
+  color: var(--cp-green);
+  box-shadow: 0 15px 40px rgba(0,0,0,0.18);
+}
+
+.cp-hero-search input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--cp-text);
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.cp-hero-search input::placeholder {
+  color: #89968f;
+}
+
+.cp-hero-search button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 49px;
+  padding: 0 23px;
+  border: none;
+  border-radius: 10px;
+  background: var(--cp-green);
+  color: white;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.cp-hero-search button:hover {
+  background: var(--cp-green-dark);
+}
+
+/* LOCATION */
+
+.cp-hero-location {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 13px;
+  color: rgba(255,255,255,0.78);
+  font-size: 11px;
+}
+
+/* ACTION BUTTONS */
+
+.cp-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.cp-hero-actions .cp-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 0 20px;
+  border-radius: 11px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.cp-hero-actions .cp-button:hover {
+  transform: translateY(-2px);
+}
+
+.cp-hero-primary {
+  border: 1px solid white;
+  background: white;
+  color: var(--cp-green-dark);
+}
+
+.cp-hero-secondary {
+  border: 1px solid rgba(255,255,255,0.55);
+  background: rgba(255,255,255,0.10);
+  color: white;
+}
+
+/* TRUST INDICATORS */
+
+.cp-hero-trust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px;
+  margin-top: 29px;
+}
+
+.cp-hero-trust > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(255,255,255,0.83);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.cp-trust-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #8be0b9;
+}
+
+.cp-hero-bottom {
+  position: absolute;
+  right: -5%;
+  bottom: -45px;
+  left: -5%;
+  height: 75px;
+  border-radius: 50% 50% 0 0;
+  background: var(--cp-background);
+}
+
+/* MOBILE */
+
+@media (max-width: 650px) {
+  .cp-hero {
+    min-height: 580px;
+  }
+
+  .cp-hero-content {
+    width: calc(100% - 30px);
+    padding: 65px 0 85px;
+  }
+
+  .cp-photo-shade {
+    background: linear-gradient(
+      90deg,
+      rgba(2, 46, 39, 0.94),
+      rgba(4, 61, 51, 0.78)
+    );
+  }
+
+  .cp-hero-copy h1 {
+    font-size: clamp(37px, 10vw, 50px);
+    letter-spacing: -1.7px;
+  }
+
+  .cp-hero-copy p {
+    font-size: 13px;
+    line-height: 1.7;
+  }
+
+  .cp-hero-search {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .cp-hero-search input {
+    flex: 1;
+    min-width: 150px;
+  }
+
+  .cp-hero-search button {
+    width: 100%;
+  }
+
+  .cp-hero-actions {
+    flex-direction: column;
+  }
+
+  .cp-hero-actions .cp-button {
+    width: 100%;
+  }
+
+  .cp-hero-trust {
+    flex-direction: column;
+    gap: 11px;
   }
 }
