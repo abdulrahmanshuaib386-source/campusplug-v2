@@ -12,8 +12,7 @@ import {
   LogIn,
   LogOut,
   ShieldCheck,
-  ChevronDown,
-  Store
+  ChevronDown
 } from 'lucide-react';
 
 const Navbar = ({
@@ -22,7 +21,6 @@ const Navbar = ({
   activePage = 'home',
   unreadCount = 0,
   isAdmin = false,
-
   onNavigate = () => {},
   onOpenProfile = () => {},
   onOpenNotifications = () => {},
@@ -41,26 +39,10 @@ const Navbar = ({
   const avatarLetter = displayName.charAt(0).toUpperCase();
 
   const navigationItems = [
-    {
-      label: 'Home',
-      page: 'home',
-      icon: Home
-    },
-    {
-      label: 'Marketplace',
-      page: 'marketplace',
-      icon: ShoppingBag
-    },
-    {
-      label: 'Categories',
-      page: 'categories',
-      icon: Grid2X2
-    },
-    {
-      label: 'Sell',
-      page: 'sell',
-      icon: PlusCircle
-    },
+    { label: 'Home', page: 'home', icon: Home },
+    { label: 'Marketplace', page: 'marketplace', icon: ShoppingBag },
+    { label: 'Categories', page: 'categories', icon: Grid2X2 },
+    { label: 'Sell', page: 'sell', icon: PlusCircle },
     {
       label: 'Dashboard',
       page: 'seller-dashboard',
@@ -97,18 +79,19 @@ const Navbar = ({
           onClick={() => navigate('home')}
           aria-label="CampusPlug home"
         >
-          <span className="cp-logo-mark">
-            <Store size={22} strokeWidth={2.5} />
-          </span>
-
-          <span>
-            CampusPlug<span>NG</span>
-          </span>
+          <img
+            src="/assets/logo/campusplug-logo.svg"
+            alt="CampusPlug"
+            className="cp-navbar-logo-image"
+          />
         </button>
 
         {/* DESKTOP NAVIGATION */}
 
-        <nav className="cp-nav-links" aria-label="Main navigation">
+        <nav
+          className="cp-nav-links"
+          aria-label="Main navigation"
+        >
           {navigationItems.map(item => {
             const Icon = item.icon;
 
@@ -121,8 +104,8 @@ const Navbar = ({
                 }`}
                 onClick={() => navigate(item.page)}
               >
-                <Icon size={16} />
-                {item.label}
+                <Icon size={17} />
+                <span>{item.label}</span>
               </button>
             );
           })}
@@ -135,8 +118,8 @@ const Navbar = ({
               }`}
               onClick={() => navigate('admin')}
             >
-              <ShieldCheck size={16} />
-              Admin
+              <ShieldCheck size={17} />
+              <span>Admin</span>
             </button>
           )}
         </nav>
@@ -144,8 +127,6 @@ const Navbar = ({
         {/* RIGHT ACTIONS */}
 
         <div className="cp-nav-actions">
-
-          {/* NOTIFICATIONS */}
 
           {user && (
             <button
@@ -165,7 +146,7 @@ const Navbar = ({
             </button>
           )}
 
-          {/* AUTHENTICATED USER */}
+          {/* USER PROFILE */}
 
           {user ? (
             <div className="cp-profile-wrapper">
@@ -188,9 +169,11 @@ const Navbar = ({
                   )}
                 </span>
 
-                <span>{displayName.split(' ')[0]}</span>
+                <span className="cp-profile-name">
+                  {displayName.split(' ')[0]}
+                </span>
 
-                <ChevronDown size={14} />
+                <ChevronDown size={15} />
               </button>
 
               {profileOpen && (
@@ -250,12 +233,12 @@ const Navbar = ({
               className="cp-button cp-button-primary cp-login-button"
               onClick={onSignIn}
             >
-              <LogIn size={16} />
+              <LogIn size={17} />
               Sign In
             </button>
           )}
 
-          {/* MOBILE MENU BUTTON */}
+          {/* MOBILE MENU */}
 
           <button
             type="button"
@@ -267,11 +250,7 @@ const Navbar = ({
             aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={mobileOpen}
           >
-            {mobileOpen ? (
-              <X size={22} />
-            ) : (
-              <Menu size={22} />
-            )}
+            {mobileOpen ? <X size={23} /> : <Menu size={23} />}
           </button>
 
         </div>
@@ -372,7 +351,6 @@ const Navbar = ({
           </div>
         </div>
       )}
-
     </header>
   );
 };
