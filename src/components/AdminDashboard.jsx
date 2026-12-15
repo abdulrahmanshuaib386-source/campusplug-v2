@@ -724,7 +724,6 @@ const AdminDashboard = ({
 
   const renderReports = () => (
     <section className="cp-admin2-panel">
-      <div className="cp-admin2-panel">
       <div className="cp-admin2-panel-heading">
         <div>
           <span className="cp-admin2-eyebrow">SAFETY & MODERATION</span>
