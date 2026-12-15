@@ -3,14 +3,21 @@ import { supabase, supabaseConfigError } from '../lib/supabase';
 import { X, User, Mail, Lock, Phone } from 'lucide-react';
 
 function Auth({ onClose, onAuthSuccess }) {
-  const [isSignup, setIsSignup] = useState(true);
+  const isRecovery = new URLSearchParams(
+    window.location.hash.replace(/^#/, '')
+  ).get('type') === 'recovery';
+
+  const [mode, setMode] = useState(
+    isRecovery ? 'reset' : 'signup'
+  );
+
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
-
   const [formData, setFormData] = useState({
     full_name: '',
     email: '',
     password: '',
+    confirmPassword: '',
     whatsapp: '',
   });
 
@@ -23,20 +30,63 @@ function Auth({ onClose, onAuthSuccess }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
     setLoading(true);
     setMessage('');
 
     try {
-      // Check Supabase before attempting authentication.
       if (!supabase) {
         throw new Error(
-          supabaseConfigError ||
-          'Unable to connect to CampusPlug authentication. Please try again later.'
+          supabaseConfigError || 'Authentication is unavailable.'
         );
       }
 
-      if (isSignup) {
+      if (mode === 'forgot') {
+        const { error } =
+          await supabase.auth.resetPasswordForEmail(
+            formData.email.trim(),
+            {
+              redirectTo:
+                'https://campusplug-v2-fsj8-jq4i1r3qu-adeshina1.vercel.app/',
+            }
+          );
+
+        if (error) throw error;
+
+        setMessage(
+          'Password reset link sent! Check your email inbox.'
+        );
+      }
+
+      else if (mode === 'reset') {
+        if (formData.password.length < 6) {
+          throw new Error('Password must contain at least 6 characters.');
+        }
+
+        if (formData.password !== formData.confirmPassword) {
+          throw new Error('Your passwords do not match.');
+        }
+
+        const { error } = await supabase.auth.updateUser({
+          password: formData.password,
+        });
+
+        if (error) throw error;
+
+        setMessage('Password updated successfully! You can now continue.');
+
+        window.history.replaceState(
+          null,
+          '',
+          window.location.pathname
+        );
+
+        setTimeout(() => {
+          onAuthSuccess?.();
+          onClose?.();
+        }, 1800);
+      }
+
+      else if (mode === 'signup') {
         const { data, error } = await supabase.auth.signUp({
           email: formData.email.trim(),
           password: formData.password,
@@ -50,36 +100,34 @@ function Auth({ onClose, onAuthSuccess }) {
 
         if (error) throw error;
 
-        if (data.user) {
-          if (data.session) {
-            const { error: profileError } = await supabase
-              .from('profiles')
-              .upsert({
-                id: data.user.id,
-                full_name: formData.full_name.trim(),
-                whatsapp: formData.whatsapp.trim(),
-              });
+        if (data.user && data.session) {
+          const { error: profileError } = await supabase
+            .from('profiles')
+            .upsert({
+              id: data.user.id,
+              full_name: formData.full_name.trim(),
+              whatsapp: formData.whatsapp.trim(),
+            });
 
-            if (profileError) {
-              console.error(
-                '[CampusPlug] Profile update error:',
-                profileError.message
-              );
-            }
-
-            onAuthSuccess?.(data.user);
-            onClose?.();
-          } else {
-            setMessage(
-              'Account created! Please check your email to verify your account before logging in.'
-            );
+          if (profileError) {
+            console.error(profileError.message);
           }
+
+          onAuthSuccess?.(data.user);
+          onClose?.();
+        } else {
+          setMessage(
+            'Account created! Check your email to verify your account.'
+          );
         }
-      } else {
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email: formData.email.trim(),
-          password: formData.password,
-        });
+      }
+
+      else {
+        const { data, error } =
+          await supabase.auth.signInWithPassword({
+            email: formData.email.trim(),
+            password: formData.password,
+          });
 
         if (error) throw error;
 
@@ -89,14 +137,25 @@ function Auth({ onClose, onAuthSuccess }) {
         }
       }
     } catch (error) {
-      console.error('[CampusPlug Authentication Error]', error);
-
-      setMessage(
-        error.message || 'Something went wrong. Please try again.'
-      );
+      console.error('[CampusPlug Auth]', error);
+      setMessage(error.message || 'Something went wrong.');
     } finally {
       setLoading(false);
     }
+  };
+
+  const heading = {
+    signup: 'Create Account',
+    login: 'Welcome Back',
+    forgot: 'Forgot Password?',
+    reset: 'Create New Password',
+  };
+
+  const description = {
+    signup: 'Join CampusPlug and connect with your campus community.',
+    login: 'Log in to continue to CampusPlug.',
+    forgot: 'Enter your email address to receive a password reset link.',
+    reset: 'Choose a new secure password for your account.',
   };
 
   return (
@@ -107,23 +166,16 @@ function Auth({ onClose, onAuthSuccess }) {
         </button>
 
         <div style={styles.header}>
-          <h2>{isSignup ? 'Create Account' : 'Welcome Back'}</h2>
-
-          <p>
-            {isSignup
-              ? 'Join CampusPlug and connect with your campus community.'
-              : 'Log in to continue to CampusPlug.'}
-          </p>
+          <h2>{heading[mode]}</h2>
+          <p>{description[mode]}</p>
         </div>
 
         <form onSubmit={handleSubmit}>
-          {isSignup && (
+          {mode === 'signup' && (
             <>
               <div style={styles.inputGroup}>
                 <User size={18} />
-
                 <input
-                  type="text"
                   name="full_name"
                   placeholder="Full Name"
                   value={formData.full_name}
@@ -134,9 +186,7 @@ function Auth({ onClose, onAuthSuccess }) {
 
               <div style={styles.inputGroup}>
                 <Phone size={18} />
-
                 <input
-                  type="tel"
                   name="whatsapp"
                   placeholder="WhatsApp Number"
                   value={formData.whatsapp}
@@ -147,32 +197,65 @@ function Auth({ onClose, onAuthSuccess }) {
             </>
           )}
 
-          <div style={styles.inputGroup}>
-            <Mail size={18} />
+          {mode !== 'reset' && (
+            <div style={styles.inputGroup}>
+              <Mail size={18} />
+              <input
+                type="email"
+                name="email"
+                placeholder="Email Address"
+                value={formData.email}
+                onChange={handleChange}
+                required
+              />
+            </div>
+          )}
 
-            <input
-              type="email"
-              name="email"
-              placeholder="Email Address"
-              value={formData.email}
-              onChange={handleChange}
-              required
-            />
-          </div>
+          {(mode === 'signup' || mode === 'login' ||
+            mode === 'reset') && (
+            <div style={styles.inputGroup}>
+              <Lock size={18} />
+              <input
+                type="password"
+                name="password"
+                placeholder="Password (minimum 6 characters)"
+                value={formData.password}
+                onChange={handleChange}
+                minLength={6}
+                required
+              />
+            </div>
+          )}
 
-          <div style={styles.inputGroup}>
-            <Lock size={18} />
+          {mode === 'reset' && (
+            <div style={styles.inputGroup}>
+              <Lock size={18} />
+              <input
+                type="password"
+                name="confirmPassword"
+                placeholder="Confirm New Password"
+                value={formData.confirmPassword}
+                onChange={handleChange}
+                minLength={6}
+                required
+              />
+            </div>
+          )}
 
-            <input
-              type="password"
-              name="password"
-              placeholder="Password (minimum 6 characters)"
-              value={formData.password}
-              onChange={handleChange}
-              minLength={6}
-              required
-            />
-          </div>
+          {mode === 'login' && (
+            <div style={styles.forgot}>
+              <button
+                type="button"
+                style={styles.switchButton}
+                onClick={() => {
+                  setMode('forgot');
+                  setMessage('');
+                }}
+              >
+                Forgot Password?
+              </button>
+            </div>
+          )}
 
           {message && (
             <p style={styles.message}>
@@ -187,28 +270,42 @@ function Auth({ onClose, onAuthSuccess }) {
           >
             {loading
               ? 'Please wait...'
-              : isSignup
+              : mode === 'signup'
               ? 'Create Account'
-              : 'Log In'}
+              : mode === 'login'
+              ? 'Log In'
+              : mode === 'forgot'
+              ? 'Send Reset Link'
+              : 'Update Password'}
           </button>
         </form>
 
-        <p style={styles.switchText}>
-          {isSignup
-            ? 'Already have an account?'
-            : "Don't have an account?"}{' '}
+        {mode !== 'reset' && (
+          <p style={styles.switchText}>
+            {mode === 'signup'
+              ? 'Already have an account?'
+              : mode === 'login'
+              ? "Don't have an account?"
+              : 'Remembered your password?'}{' '}
 
-          <button
-            type="button"
-            style={styles.switchButton}
-            onClick={() => {
-              setIsSignup(!isSignup);
-              setMessage('');
-            }}
-          >
-            {isSignup ? 'Log In' : 'Sign Up'}
-          </button>
-        </p>
+            <button
+              type="button"
+              style={styles.switchButton}
+              onClick={() => {
+                setMode(
+                  mode === 'signup' || mode === 'forgot'
+                    ? 'login'
+                    : 'signup'
+                );
+                setMessage('');
+              }}
+            >
+              {mode === 'signup' || mode === 'forgot'
+                ? 'Log In'
+                : 'Sign Up'}
+            </button>
+          </p>
+        )}
       </div>
     </div>
   );
@@ -264,8 +361,8 @@ const styles = {
   },
 
   message: {
-    background: '#fff3f3',
-    color: '#c0392b',
+    background: '#effaf4',
+    color: '#087443',
     padding: '12px',
     borderRadius: '8px',
     fontSize: '13px',
@@ -277,7 +374,7 @@ const styles = {
     padding: '14px',
     border: 'none',
     borderRadius: '10px',
-    background: '#111827',
+    background: '#075344',
     color: '#fff',
     fontWeight: '600',
     fontSize: '15px',
@@ -295,9 +392,14 @@ const styles = {
   switchButton: {
     border: 'none',
     background: 'transparent',
-    color: '#2563eb',
+    color: '#087f6b',
     fontWeight: '600',
     cursor: 'pointer',
+  },
+
+  forgot: {
+    textAlign: 'right',
+    marginBottom: '12px',
   },
 };
 
