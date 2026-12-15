@@ -5,7 +5,8 @@ import {
   ShoppingBag,
   PlusCircle,
   MapPin,
-  Sparkles
+  Sparkles,
+  ShieldCheck
 } from 'lucide-react';
 
 const Hero = ({
@@ -29,22 +30,17 @@ const Hero = ({
   return (
     <section className="cp-hero">
 
-      {/* HERO BACKGROUND */}
-
       <div className="cp-hero-background">
         <img
-          src="https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=2000&q=85"
-          alt="University students walking across campus"
+          src="/assets/images/campusplug-students-hero-2.png"
+          alt="Students connecting and enjoying campus life"
           className="cp-hero-image"
         />
 
         <div className="cp-photo-shade" />
       </div>
 
-      {/* HERO CONTENT */}
-
       <div className="cp-hero-content">
-
         <div className="cp-hero-copy">
 
           <div className="cp-hero-badge">
@@ -66,8 +62,6 @@ const Hero = ({
             deals and make campus life easier.
           </p>
 
-          {/* SEARCH BAR ON HERO IMAGE */}
-
           <form
             className="cp-hero-search"
             onSubmit={handleSearch}
@@ -88,14 +82,10 @@ const Hero = ({
             </button>
           </form>
 
-          {/* LOCATION NOTE */}
-
           <div className="cp-hero-location">
             <MapPin size={15} />
             <span>Discover deals around your campus</span>
           </div>
-
-          {/* ACTION BUTTONS */}
 
           <div className="cp-hero-actions">
 
@@ -120,25 +110,22 @@ const Hero = ({
 
           </div>
 
-          {/* TRUST INDICATORS */}
-
           <div className="cp-hero-trust">
+
             <div>
-              <span className="cp-trust-dot" />
-              <span>Student-focused marketplace</span>
+              <ShieldCheck size={16} />
+              <span>Built for campus communities</span>
             </div>
 
             <div>
               <span className="cp-trust-dot" />
               <span>Discover. Connect. Trade.</span>
             </div>
+
           </div>
 
         </div>
-
       </div>
-
-      {/* BOTTOM DECORATIVE EDGE */}
 
       <div className="cp-hero-bottom" />
 
