@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Search,
   SlidersHorizontal,
@@ -41,29 +41,32 @@ const Marketplace = ({
   loading = false,
   currentUser = null,
   savedListings = [],
+  initialSearch = '',
   onViewListing = () => {},
   onContactSeller = () => {},
   onSaveListing = () => {},
   onSell = () => {}
 }) => {
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState(initialSearch);
   const [activeCategory, setActiveCategory] = useState('All Items');
   const [sortBy, setSortBy] = useState('newest');
   const [showFilters, setShowFilters] = useState(false);
 
-  const isSaved = listing => {
-    return savedListings.some(saved => {
+  // Sync search from the Hero section
+  useEffect(() => {
+    setSearchTerm(initialSearch);
+  }, [initialSearch]);
+
+  const isSaved = listing =>
+    savedListings.some(saved => {
       const savedId =
         typeof saved === 'object' ? saved.id : saved;
 
       return savedId === listing.id;
     });
-  };
 
   const filteredListings = useMemo(() => {
     let results = [...listings];
-
-    // SEARCH
 
     const query = searchTerm.trim().toLowerCase();
 
@@ -85,18 +88,19 @@ const Marketplace = ({
       });
     }
 
-    // CATEGORY
-
     if (activeCategory !== 'All Items') {
       results = results.filter(listing => {
-        return (
-          String(listing.category || '').toLowerCase() ===
-          activeCategory.toLowerCase()
-        );
+        const category = String(
+          listing.category || ''
+        ).toLowerCase();
+
+        if (activeCategory === 'Electronics') {
+          return ['electronics', 'gadgets'].includes(category);
+        }
+
+        return category === activeCategory.toLowerCase();
       });
     }
-
-    // SORTING
 
     results.sort((a, b) => {
       const priceA = Number(a.price || 0);
@@ -120,7 +124,6 @@ const Marketplace = ({
             String(b.title || '')
           );
 
-        case 'newest':
         default:
           return dateB - dateA;
       }
@@ -137,17 +140,14 @@ const Marketplace = ({
 
   const hasFilters =
     searchTerm.trim() !== '' ||
-    activeCategory !== 'All Items';
+    activeCategory !== 'All Items' ||
+    sortBy !== 'newest';
 
   return (
     <section className="cp-marketplace-section" id="marketplace">
-
       <div className="cp-container">
 
-        {/* HEADER */}
-
         <div className="cp-marketplace-header">
-
           <div>
             <span className="cp-section-eyebrow">
               CAMPUSPLUG MARKETPLACE
@@ -169,13 +169,9 @@ const Marketplace = ({
             <ShoppingBag size={17} />
             Sell an Item
           </button>
-
         </div>
 
-        {/* SEARCH AND FILTER TOOLBAR */}
-
         <div className="cp-marketplace-toolbar">
-
           <div className="cp-marketplace-search">
             <Search size={19} />
 
@@ -199,13 +195,12 @@ const Marketplace = ({
           </div>
 
           <div className="cp-marketplace-controls">
-
             <button
               type="button"
               className={`cp-filter-button ${
                 showFilters ? 'active' : ''
               }`}
-              onClick={() => setShowFilters(!showFilters)}
+              onClick={() => setShowFilters(previous => !previous)}
             >
               <SlidersHorizontal size={16} />
               Filters
@@ -220,21 +215,14 @@ const Marketplace = ({
                 aria-label="Sort listings"
               >
                 {sortOptions.map(option => (
-                  <option
-                    key={option.value}
-                    value={option.value}
-                  >
+                  <option key={option.value} value={option.value}>
                     {option.label}
                   </option>
                 ))}
               </select>
             </div>
-
           </div>
-
         </div>
-
-        {/* CATEGORY FILTERS */}
 
         <div
           className={`cp-marketplace-filters ${
@@ -243,14 +231,10 @@ const Marketplace = ({
         >
           <div className="cp-category-heading">
             <strong>Browse Categories</strong>
-
-            <span>
-              {categories.length - 1} categories
-            </span>
+            <span>{categories.length - 1} categories</span>
           </div>
 
           <div className="cp-marketplace-categories">
-
             {categories.map(category => {
               const Icon = category.icon;
 
@@ -259,9 +243,7 @@ const Marketplace = ({
                   type="button"
                   key={category.name}
                   className={`cp-marketplace-category ${
-                    activeCategory === category.name
-                      ? 'active'
-                      : ''
+                    activeCategory === category.name ? 'active' : ''
                   }`}
                   onClick={() => {
                     setActiveCategory(category.name);
@@ -273,14 +255,10 @@ const Marketplace = ({
                 </button>
               );
             })}
-
           </div>
         </div>
 
-        {/* LISTING RESULTS HEADER */}
-
         <div className="cp-marketplace-results-header">
-
           <div>
             <h3>
               {activeCategory === 'All Items'
@@ -292,9 +270,7 @@ const Marketplace = ({
               {loading
                 ? 'Finding listings...'
                 : `${filteredListings.length} ${
-                    filteredListings.length === 1
-                      ? 'item'
-                      : 'items'
+                    filteredListings.length === 1 ? 'item' : 'items'
                   } found`}
             </span>
           </div>
@@ -309,27 +285,16 @@ const Marketplace = ({
               Clear filters
             </button>
           )}
-
         </div>
-
-        {/* LOADING STATE */}
 
         {loading ? (
           <div className="cp-marketplace-loading">
             <div className="cp-loading-spinner" />
-
             <h3>Loading marketplace...</h3>
-
-            <p>
-              Finding products and great deals for you.
-            </p>
+            <p>Finding products and great deals for you.</p>
           </div>
         ) : filteredListings.length > 0 ? (
-
-          /* PRODUCT GRID */
-
           <div className="cp-listings-grid">
-
             {filteredListings.map(listing => (
               <ListingCard
                 key={listing.id}
@@ -341,15 +306,9 @@ const Marketplace = ({
                 onSave={onSaveListing}
               />
             ))}
-
           </div>
-
         ) : (
-
-          /* EMPTY STATE */
-
           <div className="cp-marketplace-empty">
-
             <div className="cp-empty-icon">
               <PackageSearch size={38} />
             </div>
@@ -369,37 +328,25 @@ const Marketplace = ({
             >
               Explore All Listings
             </button>
-
           </div>
-
         )}
-
-        {/* BOTTOM SELLER PROMOTION */}
 
         {!loading && (
           <div className="cp-marketplace-bottom">
-
             <div>
               <strong>Have something to sell?</strong>
-
               <p>
                 Turn unused items into opportunities.
                 Start selling to students today.
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={onSell}
-            >
+            <button type="button" onClick={onSell}>
               Start Selling
             </button>
-
           </div>
         )}
-
       </div>
-
     </section>
   );
 };
