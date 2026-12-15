@@ -14,6 +14,8 @@ import Marketplace from './components/Marketplace';
 import SellBanner from './components/SellBanner';
 import Footer from './components/Footer';
 import AdminDashboard from './components/AdminDashboard';
+import ProductDetails from './components/ProductDetails';
+import StudentProfile from './components/StudentProfile';
 
 import './App.css';
 
@@ -29,9 +31,7 @@ import {
   MapPin,
   MessageCircle,
   ShieldCheck,
-  Search,
-  Eye,
-  AlertTriangle
+  Eye
 } from 'lucide-react';
 
 const fallbackImage =
@@ -88,15 +88,29 @@ const formatListing = item => ({
 });
 
 function App() {
+  // ==========================================
+  // AUTHENTICATION AND USER STATE
+  // ==========================================
+
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
+
+  // ==========================================
+  // MARKETPLACE STATE
+  // ==========================================
 
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const [activePage, setActivePage] = useState('home');
   const [marketplaceSearch, setMarketplaceSearch] = useState('');
+
+  const [savedListings, setSavedListings] = useState([]);
+
+  // ==========================================
+  // MODAL STATE
+  // ==========================================
 
   const [showAuth, setShowAuth] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
@@ -108,6 +122,10 @@ function App() {
   const [selectedListing, setSelectedListing] = useState(null);
   const [reportingListing, setReportingListing] = useState(null);
 
+  // ==========================================
+  // LISTING FORM STATE
+  // ==========================================
+
   const [editingListingId, setEditingListingId] = useState(null);
 
   const [form, setForm] = useState(emptyForm);
@@ -115,14 +133,22 @@ function App() {
   const [imagePreview, setImagePreview] = useState('');
 
   const [savingListing, setSavingListing] = useState(false);
+
+  // ==========================================
+  // PROFILE STATE
+  // ==========================================
+
   const [savingProfile, setSavingProfile] = useState(false);
-  const [submittingReport, setSubmittingReport] = useState(false);
 
   const [profileForm, setProfileForm] = useState({
     full_name: '',
     university: '',
     whatsapp: ''
   });
+
+  // ==========================================
+  // ADMIN STATE
+  // ==========================================
 
   const [reports, setReports] = useState([]);
   const [users, setUsers] = useState([]);
@@ -131,12 +157,17 @@ function App() {
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [adminActionLoading, setAdminActionLoading] = useState(null);
 
+  // ==========================================
+  // REPORT STATE
+  // ==========================================
+
   const [reportReason, setReportReason] = useState('Scam or fraud');
   const [reportDetails, setReportDetails] = useState('');
+  const [submittingReport, setSubmittingReport] = useState(false);
 
-  const [savedListings, setSavedListings] = useState([]);
-
+  // ==========================================
   // AUTHENTICATION
+  // ==========================================
 
   useEffect(() => {
     if (!supabase) return;
@@ -146,7 +177,9 @@ function App() {
     const loadSession = async () => {
       const { data, error } = await supabase.auth.getSession();
 
-      if (error) console.error('Session error:', error.message);
+      if (error) {
+        console.error('Session error:', error.message);
+      }
 
       if (mounted) {
         setUser(data?.session?.user || null);
@@ -156,8 +189,14 @@ function App() {
     loadSession();
 
     const { data: listener } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        if (mounted) setUser(session?.user || null);
+      (event, session) => {
+        if (!mounted) return;
+
+        setUser(session?.user || null);
+
+        if (event === 'PASSWORD_RECOVERY') {
+          setShowAuth(true);
+        }
       }
     );
 
@@ -167,7 +206,9 @@ function App() {
     };
   }, []);
 
+  // ==========================================
   // LOAD USER PROFILE
+  // ==========================================
 
   useEffect(() => {
     if (!supabase || !user?.id) {
@@ -189,7 +230,9 @@ function App() {
         return;
       }
 
-      if (mounted) setProfile(data);
+      if (mounted) {
+        setProfile(data);
+      }
     };
 
     loadProfile();
@@ -199,7 +242,9 @@ function App() {
     };
   }, [user]);
 
+  // ==========================================
   // CHECK ADMIN ACCESS
+  // ==========================================
 
   useEffect(() => {
     if (!supabase || !user?.id) {
@@ -218,11 +263,17 @@ function App() {
 
       if (error) {
         console.error('Admin check error:', error.message);
-        if (mounted) setIsAdmin(false);
+
+        if (mounted) {
+          setIsAdmin(false);
+        }
+
         return;
       }
 
-      if (mounted) setIsAdmin(Boolean(data));
+      if (mounted) {
+        setIsAdmin(Boolean(data));
+      }
     };
 
     checkAdmin();
@@ -232,7 +283,9 @@ function App() {
     };
   }, [user]);
 
+  // ==========================================
   // LOAD ACTIVE LISTINGS
+  // ==========================================
 
   const fetchListings = async () => {
     if (!supabase) {
@@ -263,22 +316,33 @@ function App() {
     fetchListings();
   }, []);
 
+  // ==========================================
   // DERIVED DATA
+  // ==========================================
 
   const myListings = useMemo(
     () => listings.filter(item => item.sellerId === user?.id),
     [listings, user]
   );
 
+  // ==========================================
   // AUTHENTICATION ACTIONS
+  // ==========================================
 
   const handleAuthSuccess = authenticatedUser => {
-    if (authenticatedUser) setUser(authenticatedUser);
+    if (authenticatedUser) {
+      setUser(authenticatedUser);
+    }
+
     setShowAuth(false);
   };
 
   const handleLogout = async () => {
-    if (!window.confirm('Are you sure you want to log out?')) return;
+    if (!window.confirm('Are you sure you want to log out?')) {
+      return;
+    }
+
+    if (!supabase) return;
 
     const { error } = await supabase.auth.signOut();
 
@@ -291,14 +355,19 @@ function App() {
     setProfile(null);
     setIsAdmin(false);
     setActivePage('home');
+
     setShowProfile(false);
     setShowMyListings(false);
     setShowForm(false);
+    setShowListingDetails(false);
+    setSelectedListing(null);
 
     alert('You have been logged out successfully.');
   };
 
+  // ==========================================
   // NAVIGATION
+  // ==========================================
 
   const navigate = page => {
     if (page === 'sell') {
@@ -311,11 +380,41 @@ function App() {
       return;
     }
 
+    if (page === 'my-listings') {
+      if (!user) {
+        setShowAuth(true);
+        return;
+      }
+
+      setShowProfile(false);
+      setShowMyListings(true);
+      return;
+    }
+
     if (
-      ['seller-dashboard', 'messages', 'purchase-history',
-       'purchase-tracking'].includes(page) && !user
+      [
+        'seller-dashboard',
+        'messages',
+        'purchase-history',
+        'purchase-tracking'
+      ].includes(page) && !user
     ) {
       setShowAuth(true);
+      return;
+    }
+
+    const availablePages = [
+      'home',
+      'marketplace',
+      'categories',
+      'seller-dashboard',
+      'messages',
+      'purchase-history',
+      'purchase-tracking'
+    ];
+
+    if (!availablePages.includes(page)) {
+      alert('This feature is not available yet.');
       return;
     }
 
@@ -324,7 +423,10 @@ function App() {
     setShowMyListings(false);
 
     if (page === 'home') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+      });
     }
 
     if (page === 'marketplace' || page === 'categories') {
@@ -335,7 +437,9 @@ function App() {
     }
   };
 
+  // ==========================================
   // LISTING FORM
+  // ==========================================
 
   const openNewListing = () => {
     if (!user) {
@@ -400,14 +504,20 @@ function App() {
     });
 
     setImageFile(null);
-    setImagePreview(item.image === fallbackImage ? '' : item.image);
+
+    setImagePreview(
+      item.image === fallbackImage ? '' : item.image
+    );
+
     setEditingListingId(item.id);
     setShowMyListings(false);
     setShowForm(true);
   };
 
   const uploadListingImage = async () => {
-    if (!imageFile) return form.image.trim() || null;
+    if (!imageFile) {
+      return form.image.trim() || null;
+    }
 
     const extension =
       imageFile.name.split('.').pop()?.toLowerCase() || 'jpg';
@@ -501,6 +611,7 @@ function App() {
       resetListingForm();
     } catch (error) {
       console.error('Listing error:', error);
+
       alert('Could not save listing: ' + error.message);
     } finally {
       setSavingListing(false);
@@ -508,7 +619,9 @@ function App() {
   };
 
   const handleDeleteListing = async item => {
-    if (!window.confirm(`Delete "${item.title}"?`)) return;
+    if (!window.confirm(`Delete "${item.title}"?`)) {
+      return;
+    }
 
     try {
       const { error } = await supabase
@@ -528,7 +641,9 @@ function App() {
       alert('Could not delete listing: ' + error.message);
     }
   };
-  // REPORTING
+  // ==========================================
+  // LISTING REPORTING
+  // ==========================================
 
   const openReportForm = item => {
     if (!user) {
@@ -578,7 +693,9 @@ function App() {
     }
   };
 
+  // ==========================================
   // ADMIN DATA
+  // ==========================================
 
   const fetchReports = async () => {
     if (!isAdmin) return;
@@ -593,7 +710,9 @@ function App() {
 
       if (error) throw error;
 
-      const ids = [...new Set((rows || []).map(row => row.listing_id))];
+      const ids = [
+        ...new Set((rows || []).map(row => row.listing_id))
+      ];
 
       let listingMap = {};
 
@@ -607,16 +726,22 @@ function App() {
         if (listingError) throw listingError;
 
         listingMap = Object.fromEntries(
-          (relatedListings || []).map(item => [item.id, item])
+          (relatedListings || []).map(item => [
+            item.id,
+            item
+          ])
         );
       }
 
-      setReports((rows || []).map(report => ({
-        ...report,
-        listing: listingMap[report.listing_id] || null
-      })));
+      setReports(
+        (rows || []).map(report => ({
+          ...report,
+          listing: listingMap[report.listing_id] || null
+        }))
+      );
     } catch (error) {
       console.error('Reports error:', error);
+
       alert('Could not load reports: ' + error.message);
     } finally {
       setLoadingReports(false);
@@ -639,6 +764,7 @@ function App() {
       setUsers(data || []);
     } catch (error) {
       console.error('Users error:', error);
+
       alert('Could not load users: ' + error.message);
     } finally {
       setLoadingUsers(false);
@@ -667,42 +793,52 @@ function App() {
     ]);
   };
 
-      const updateReportStatus = async (reportOrId, status) => {
-  const reportId =
-    typeof reportOrId === 'object'
-      ? reportOrId.id
-      : reportOrId;
+  // ==========================================
+  // UPDATE REPORT STATUS
+  // ==========================================
 
-  if (!reportId) return;
+  const updateReportStatus = async (reportOrId, status) => {
+    const reportId =
+      typeof reportOrId === 'object'
+        ? reportOrId.id
+        : reportOrId;
 
-  setAdminActionLoading(reportId);
+    if (!reportId) return;
 
-  try {
-    const { error } = await supabase
-      .from('listing_reports')
-      .update({ status })
-      .eq('id', reportId);
+    setAdminActionLoading(reportId);
 
-    if (error) throw error;
+    try {
+      const { error } = await supabase
+        .from('listing_reports')
+        .update({ status })
+        .eq('id', reportId);
 
-    setReports(previous =>
-      previous.map(report =>
-        report.id === reportId
-          ? { ...report, status }
-          : report
-      )
-    );
-  } catch (error) {
-    alert('Could not update report: ' + error.message);
-  } finally {
-    setAdminActionLoading(null);
-  }
-};
+      if (error) throw error;
 
-const removeAdminListing = async listing => {
-  if (!window.confirm(
-    `Remove "${listing.title}" from the marketplace?`
-  )) return;
+      setReports(previous =>
+        previous.map(report =>
+          report.id === reportId
+            ? { ...report, status }
+            : report
+        )
+      );
+    } catch (error) {
+      alert('Could not update report: ' + error.message);
+    } finally {
+      setAdminActionLoading(null);
+    }
+  };
+
+  // ==========================================
+  // ADMIN LISTING MANAGEMENT
+  // ==========================================
+
+  const removeAdminListing = async listing => {
+    if (!window.confirm(
+      `Remove "${listing.title}" from the marketplace?`
+    )) {
+      return;
+    }
 
     try {
       const { error } = await supabase
@@ -723,7 +859,9 @@ const removeAdminListing = async listing => {
   };
 
   const removeReportedListing = async report => {
-    if (!window.confirm('Remove this reported listing?')) return;
+    if (!window.confirm('Remove this reported listing?')) {
+      return;
+    }
 
     setAdminActionLoading(report.id);
 
@@ -753,7 +891,8 @@ const removeAdminListing = async listing => {
       await supabase.from('notifications').insert({
         user_id: listing.seller_id,
         title: 'Listing removed',
-        message: `Your listing "${listing.title}" has been removed following an administrative review.`,
+        message:
+          `Your listing "${listing.title}" has been removed following an administrative review.`,
         type: 'listing_removed',
         related_listing_id: listing.id
       });
@@ -778,7 +917,9 @@ const removeAdminListing = async listing => {
     }
   };
 
+  // ==========================================
   // PROFILE MANAGEMENT
+  // ==========================================
 
   const openProfileEditor = () => {
     if (!user) {
@@ -820,6 +961,7 @@ const removeAdminListing = async listing => {
       if (error) throw error;
 
       setProfile(data);
+
       alert('Your profile has been updated.');
     } catch (error) {
       alert('Could not save profile: ' + error.message);
@@ -828,7 +970,9 @@ const removeAdminListing = async listing => {
     }
   };
 
+  // ==========================================
   // MARKETPLACE ACTIONS
+  // ==========================================
 
   const handleContactSeller = listing => {
     if (!listing.whatsapp && !listing.phone) {
@@ -838,7 +982,10 @@ const removeAdminListing = async listing => {
 
     const number = String(
       listing.whatsapp || listing.phone
-    ).replace(/\D/g, '').replace(/^234/, '').replace(/^0/, '');
+    )
+      .replace(/\D/g, '')
+      .replace(/^234/, '')
+      .replace(/^0/, '');
 
     const message = encodeURIComponent(
       `Hello, I saw your "${listing.title}" listing on CampusPlug. Is it still available?`
@@ -874,18 +1021,76 @@ const removeAdminListing = async listing => {
   const formatPrice = price =>
     `₦${Number(price || 0).toLocaleString('en-NG')}`;
 
+  // ==========================================
+  // PROFILE NAVIGATION
+  // ==========================================
+
+  const handleProfileNavigation = page => {
+    setShowProfile(false);
+
+    if (page === 'my-listings') {
+      setShowMyListings(true);
+      return;
+    }
+
+    if (
+      [
+        'messages',
+        'purchase-history',
+        'purchase-tracking',
+        'seller-dashboard'
+      ].includes(page)
+    ) {
+      navigate(page);
+      return;
+    }
+
+    if (page === 'notifications') {
+      document.querySelector('.notification-bell')?.click();
+      return;
+    }
+
+    if (page === 'favorites') {
+      alert(
+        'Your saved items are available through the Favorites feature when it is connected.'
+      );
+      return;
+    }
+
+    if (page === 'wallet' || page === 'settings') {
+      alert('This feature is not available yet.');
+      return;
+    }
+
+    navigate(page);
+  };
+
+  // ==========================================
   // STANDALONE PAGES
+  // ==========================================
 
   if (activePage === 'messages') {
-    return <Messages onClose={() => setActivePage('home')} />;
+    return (
+      <Messages
+        onClose={() => setActivePage('home')}
+      />
+    );
   }
 
   if (activePage === 'purchase-history') {
-    return <PurchaseHistory onBack={() => setActivePage('home')} />;
+    return (
+      <PurchaseHistory
+        onBack={() => setActivePage('home')}
+      />
+    );
   }
 
   if (activePage === 'purchase-tracking') {
-    return <PurchaseTracking onBack={() => setActivePage('home')} />;
+    return (
+      <PurchaseTracking
+        onBack={() => setActivePage('home')}
+      />
+    );
   }
 
   if (activePage === 'seller-dashboard') {
@@ -897,6 +1102,10 @@ const removeAdminListing = async listing => {
     );
   }
 
+  // ==========================================
+  // ADMIN DASHBOARD
+  // ==========================================
+
   if (activePage === 'admin') {
     return (
       <AdminDashboard
@@ -904,11 +1113,17 @@ const removeAdminListing = async listing => {
         users={users}
         listings={adminListings}
         reports={reports}
-        loading={loading || loadingReports || loadingUsers}
+        loading={
+          loading ||
+          loadingReports ||
+          loadingUsers
+        }
         onRefresh={refreshAdmin}
         onViewUser={person => {
           alert(
-            `Name: ${person.full_name || 'Not provided'}\nUniversity: ${person.university || 'Not provided'}\nWhatsApp: ${person.whatsapp || 'Not provided'}`
+            `Name: ${person.full_name || 'Not provided'}\n` +
+            `University: ${person.university || 'Not provided'}\n` +
+            `WhatsApp: ${person.whatsapp || 'Not provided'}`
           );
         }}
         onViewListing={listing => {
@@ -923,11 +1138,14 @@ const removeAdminListing = async listing => {
       />
     );
   }
-
+  // ==========================================
   // MAIN APPLICATION
+  // ==========================================
 
   return (
     <div className="cp-app">
+
+      {/* NAVIGATION */}
 
       <Navbar
         user={user}
@@ -943,7 +1161,11 @@ const removeAdminListing = async listing => {
         onSignOut={handleLogout}
       />
 
+      {/* NOTIFICATIONS */}
+
       {user && <Notifications user={user} />}
+
+      {/* HOMEPAGE HERO */}
 
       <Hero
         user={user}
@@ -954,6 +1176,8 @@ const removeAdminListing = async listing => {
         onBrowse={() => navigate('marketplace')}
         onSell={openNewListing}
       />
+
+      {/* MARKETPLACE */}
 
       <Marketplace
         listings={listings}
@@ -967,10 +1191,14 @@ const removeAdminListing = async listing => {
         onSell={openNewListing}
       />
 
+      {/* SELLER PROMOTION */}
+
       <SellBanner
         user={user}
         onSell={openNewListing}
       />
+
+      {/* FOOTER */}
 
       <Footer
         onNavigate={navigate}
@@ -980,11 +1208,15 @@ const removeAdminListing = async listing => {
           window.location.href = 'mailto:support@campusplug.ng';
         }}
       />
-      {/* CREATE / EDIT LISTING */}
+
+      {/* =====================================
+          CREATE / EDIT LISTING
+      ===================================== */}
 
       {showForm && (
         <div className="modal-overlay">
           <div className="listing-modal">
+
             <button
               type="button"
               className="close-modal"
@@ -993,41 +1225,58 @@ const removeAdminListing = async listing => {
               <X />
             </button>
 
-            <span className="eyebrow">CAMPUSPLUG MARKETPLACE</span>
+            <span className="eyebrow">
+              CAMPUSPLUG MARKETPLACE
+            </span>
 
             <h2>
-              {editingListingId ? 'Edit Listing' : 'Create a Listing'}
+              {editingListingId
+                ? 'Edit Listing'
+                : 'Create a Listing'}
             </h2>
 
             <form onSubmit={handleSubmit}>
+
               <label>Product Name</label>
+
               <input
                 required
                 maxLength={100}
                 value={form.title}
                 onChange={event =>
-                  setForm({ ...form, title: event.target.value })
+                  setForm({
+                    ...form,
+                    title: event.target.value
+                  })
                 }
                 placeholder="e.g. Scientific Calculator"
               />
 
               <label>Price (₦)</label>
+
               <input
                 type="number"
                 required
                 min="1"
                 value={form.price}
                 onChange={event =>
-                  setForm({ ...form, price: event.target.value })
+                  setForm({
+                    ...form,
+                    price: event.target.value
+                  })
                 }
                 placeholder="e.g. 5000"
               />
 
               <label>Category</label>
+
               <select
                 value={form.category}
                 onChange={event =>
-                  setForm({ ...form, category: event.target.value })
+                  setForm({
+                    ...form,
+                    category: event.target.value
+                  })
                 }
               >
                 {categories.map(category => (
@@ -1038,10 +1287,14 @@ const removeAdminListing = async listing => {
               </select>
 
               <label>Condition</label>
+
               <select
                 value={form.condition}
                 onChange={event =>
-                  setForm({ ...form, condition: event.target.value })
+                  setForm({
+                    ...form,
+                    condition: event.target.value
+                  })
                 }
               >
                 <option>New</option>
@@ -1050,34 +1303,46 @@ const removeAdminListing = async listing => {
               </select>
 
               <label>Location</label>
+
               <input
                 required
                 value={form.location}
                 onChange={event =>
-                  setForm({ ...form, location: event.target.value })
+                  setForm({
+                    ...form,
+                    location: event.target.value
+                  })
                 }
                 placeholder="e.g. ABU Samaru"
               />
 
               <label>WhatsApp Number</label>
+
               <input
                 type="tel"
                 required
                 value={form.phone}
                 onChange={event =>
-                  setForm({ ...form, phone: event.target.value })
+                  setForm({
+                    ...form,
+                    phone: event.target.value
+                  })
                 }
                 placeholder="e.g. 08012345678"
               />
 
               <label>Description</label>
+
               <textarea
                 required
                 rows="4"
                 maxLength={1000}
                 value={form.description}
                 onChange={event =>
-                  setForm({ ...form, description: event.target.value })
+                  setForm({
+                    ...form,
+                    description: event.target.value
+                  })
                 }
                 placeholder="Describe your item..."
               />
@@ -1085,12 +1350,18 @@ const removeAdminListing = async listing => {
               <label>Product Image</label>
 
               <div className="image-upload">
+
                 {imagePreview ? (
-                  <img src={imagePreview} alt="Listing preview" />
+                  <img
+                    src={imagePreview}
+                    alt="Listing preview"
+                  />
                 ) : (
                   <div className="image-upload-placeholder">
                     <ImagePlus size={30} />
-                    <span>Upload an image (maximum 5MB)</span>
+                    <span>
+                      Upload an image (maximum 5MB)
+                    </span>
                   </div>
                 )}
 
@@ -1099,6 +1370,7 @@ const removeAdminListing = async listing => {
                   accept="image/*"
                   onChange={handleImageChange}
                 />
+
               </div>
 
               <button
@@ -1112,16 +1384,20 @@ const removeAdminListing = async listing => {
                     ? 'Update Listing'
                     : 'Publish Listing'}
               </button>
+
             </form>
           </div>
         </div>
       )}
 
-      {/* MY LISTINGS */}
+      {/* =====================================
+          MY LISTINGS
+      ===================================== */}
 
       {showMyListings && (
         <div className="modal-overlay">
           <div className="listing-modal">
+
             <button
               className="close-modal"
               onClick={() => setShowMyListings(false)}
@@ -1129,34 +1405,56 @@ const removeAdminListing = async listing => {
               <X />
             </button>
 
-            <span className="eyebrow">YOUR MARKETPLACE ACTIVITY</span>
+            <span className="eyebrow">
+              YOUR MARKETPLACE ACTIVITY
+            </span>
+
             <h2>My Listings</h2>
 
             {myListings.length === 0 ? (
               <div className="empty-state">
                 <ShoppingBag size={35} />
+
                 <h3>No active listings</h3>
-                <p>Your active listings will appear here.</p>
+
+                <p>
+                  Your active listings will appear here.
+                </p>
+
                 <button
                   className="primary-button"
                   onClick={openNewListing}
                 >
-                  <Plus size={17} /> Create Listing
+                  <Plus size={17} />
+                  Create Listing
                 </button>
               </div>
             ) : (
               <div className="my-listings-list">
+
                 {myListings.map(item => (
-                  <div className="my-listing-item" key={item.id}>
-                    <img src={item.image} alt={item.title} />
+                  <div
+                    className="my-listing-item"
+                    key={item.id}
+                  >
+
+                    <img
+                      src={item.image}
+                      alt={item.title}
+                    />
 
                     <div className="my-listing-info">
                       <h3>{item.title}</h3>
-                      <strong>{formatPrice(item.price)}</strong>
+
+                      <strong>
+                        {formatPrice(item.price)}
+                      </strong>
+
                       <span>{item.location}</span>
                     </div>
 
                     <div className="my-listing-actions">
+
                       <button
                         onClick={() => handleEditListing(item)}
                         title="Edit listing"
@@ -1170,20 +1468,26 @@ const removeAdminListing = async listing => {
                       >
                         <Trash2 size={17} />
                       </button>
+
                     </div>
                   </div>
                 ))}
+
               </div>
             )}
+
           </div>
         </div>
       )}
 
-      {/* REPORT LISTING */}
+      {/* =====================================
+          REPORT LISTING
+      ===================================== */}
 
       {showReport && reportingListing && (
         <div className="modal-overlay">
           <div className="listing-modal">
+
             <button
               className="close-modal"
               onClick={() => setShowReport(false)}
@@ -1191,17 +1495,25 @@ const removeAdminListing = async listing => {
               <X />
             </button>
 
-            <span className="eyebrow">CAMPUSPLUG SAFETY</span>
+            <span className="eyebrow">
+              CAMPUSPLUG SAFETY
+            </span>
+
             <h2>Report Listing</h2>
 
-            <p>Reporting: {reportingListing.title}</p>
+            <p>
+              Reporting: {reportingListing.title}
+            </p>
 
             <form onSubmit={handleReportSubmit}>
+
               <label>Reason for Report</label>
 
               <select
                 value={reportReason}
-                onChange={event => setReportReason(event.target.value)}
+                onChange={event =>
+                  setReportReason(event.target.value)
+                }
               >
                 {reportReasons.map(reason => (
                   <option key={reason} value={reason}>
@@ -1216,7 +1528,9 @@ const removeAdminListing = async listing => {
                 rows="4"
                 maxLength={1000}
                 value={reportDetails}
-                onChange={event => setReportDetails(event.target.value)}
+                onChange={event =>
+                  setReportDetails(event.target.value)
+                }
                 placeholder="Tell us more about the issue..."
               />
 
@@ -1225,190 +1539,62 @@ const removeAdminListing = async listing => {
                 className="primary-button"
                 disabled={submittingReport}
               >
-                {submittingReport ? 'Submitting...' : 'Submit Report'}
+                {submittingReport
+                  ? 'Submitting...'
+                  : 'Submit Report'}
               </button>
+
             </form>
+
           </div>
         </div>
       )}
 
-      {/* PROFILE */}
+      {/* =====================================
+          STUDENT PROFILE
+      ===================================== */}
 
       {showProfile && (
-        <div className="modal-overlay">
-          <div className="listing-modal">
-            <button
-              className="close-modal"
-              onClick={() => setShowProfile(false)}
-            >
-              <X />
-            </button>
-
-            <span className="eyebrow">YOUR ACCOUNT</span>
-            <h2>My Profile</h2>
-
-            <div className="profile-summary">
-              <User size={35} />
-              <div>
-                <strong>
-                  {profile?.full_name ||
-                    user?.user_metadata?.full_name ||
-                    'CampusPlug Student'}
-                </strong>
-                <span>{user?.email}</span>
-              </div>
-            </div>
-
-            <form onSubmit={handleProfileSave}>
-              <label>Full Name</label>
-              <input
-                required
-                value={profileForm.full_name}
-                onChange={event =>
-                  setProfileForm({
-                    ...profileForm,
-                    full_name: event.target.value
-                  })
-                }
-              />
-
-              <label>University</label>
-              <input
-                value={profileForm.university}
-                onChange={event =>
-                  setProfileForm({
-                    ...profileForm,
-                    university: event.target.value
-                  })
-                }
-                placeholder="Your university"
-              />
-
-              <label>WhatsApp Number</label>
-              <input
-                type="tel"
-                value={profileForm.whatsapp}
-                onChange={event =>
-                  setProfileForm({
-                    ...profileForm,
-                    whatsapp: event.target.value
-                  })
-                }
-                placeholder="Your WhatsApp number"
-              />
-
-              <button
-                type="submit"
-                className="primary-button"
-                disabled={savingProfile}
-              >
-                {savingProfile ? 'Saving...' : 'Save Profile'}
-              </button>
-            </form>
-
-            <div className="profile-navigation">
-              <button onClick={() => {
-                setShowProfile(false);
-                setShowMyListings(true);
-              }}>
-                <ShoppingBag size={16} /> My Listings
-              </button>
-
-              <button onClick={() => {
-                setShowProfile(false);
-                navigate('purchase-history');
-              }}>
-                <Eye size={16} /> Purchase History
-              </button>
-
-              <button onClick={() => {
-                setShowProfile(false);
-                navigate('purchase-tracking');
-              }}>
-                <MapPin size={16} /> Purchase Tracking
-              </button>
-
-              <button onClick={() => {
-                setShowProfile(false);
-                navigate('messages');
-              }}>
-                <MessageCircle size={16} /> Messages
-              </button>
-
-              {isAdmin && (
-                <button onClick={() => {
-                  setShowProfile(false);
-                  openAdminDashboard();
-                }}>
-                  <ShieldCheck size={16} /> Administration
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
+        <StudentProfile
+          user={user}
+          profile={profile}
+          profileForm={profileForm}
+          onProfileChange={setProfileForm}
+          onSaveProfile={handleProfileSave}
+          savingProfile={savingProfile}
+          onClose={() => setShowProfile(false)}
+          onNavigate={handleProfileNavigation}
+          onSignOut={handleLogout}
+          isAdmin={isAdmin}
+          onOpenAdmin={() => {
+            setShowProfile(false);
+            openAdminDashboard();
+          }}
+        />
       )}
 
-      {/* LISTING DETAILS */}
+      {/* =====================================
+          PRODUCT DETAILS
+      ===================================== */}
 
       {showListingDetails && selectedListing && (
-        <div className="modal-overlay">
-          <div className="listing-modal">
-            <button
-              className="close-modal"
-              onClick={() => setShowListingDetails(false)}
-            >
-              <X />
-            </button>
-
-            <img
-              src={selectedListing.image_url || selectedListing.image}
-              alt={selectedListing.title}
-              className="listing-detail-image"
-            />
-
-            <span className="eyebrow">
-              {selectedListing.category}
-            </span>
-
-            <h2>{selectedListing.title}</h2>
-
-            <h3>{formatPrice(selectedListing.price)}</h3>
-
-            <p>{selectedListing.description}</p>
-
-            <p>
-              <MapPin size={15} /> {selectedListing.location}
-            </p>
-
-            <p>
-              Condition: {selectedListing.condition || 'Not specified'}
-            </p>
-
-            {selectedListing.sellerId !== user?.id && (
-              <button
-                className="primary-button"
-                onClick={() => handleContactSeller(selectedListing)}
-              >
-                <MessageCircle size={17} /> Contact Seller
-              </button>
-            )}
-
-            {user && selectedListing.sellerId !== user.id && (
-              <button
-                className="secondary-button"
-                onClick={() => {
-                  setShowListingDetails(false);
-                  openReportForm(selectedListing);
-                }}
-              >
-                <Flag size={16} /> Report Listing
-              </button>
-            )}
-          </div>
-        </div>
+        <ProductDetails
+          listing={selectedListing}
+          user={user}
+          onClose={() => {
+            setShowListingDetails(false);
+            setSelectedListing(null);
+          }}
+          onContact={handleContactSeller}
+          onReport={openReportForm}
+          onSave={handleSaveListing}
+          isSaved={savedListings.includes(selectedListing.id)}
+        />
       )}
 
-      {/* AUTHENTICATION */}
+      {/* =====================================
+          AUTHENTICATION
+      ===================================== */}
 
       {showAuth && (
         <Auth
