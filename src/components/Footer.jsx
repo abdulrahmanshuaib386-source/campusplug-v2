@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  Store,
   ShoppingBag,
   Home,
   BookOpen,
@@ -8,12 +7,14 @@ import {
   Shirt,
   MessageCircle,
   Mail,
-  ArrowUpRight,
   Heart,
   Instagram,
   Facebook,
   Twitter,
-  ShieldCheck
+  ShieldCheck,
+  ArrowUpRight,
+  Store,
+  MapPin
 } from 'lucide-react';
 
 const Footer = ({
@@ -26,6 +27,7 @@ const Footer = ({
 
   const navigate = page => {
     onNavigate(page);
+
     window.scrollTo({
       top: 0,
       behavior: 'smooth'
@@ -34,10 +36,9 @@ const Footer = ({
 
   return (
     <footer className="cp-footer">
-
       <div className="cp-container">
 
-        {/* MAIN FOOTER */}
+        {/* FOOTER MAIN */}
 
         <div className="cp-footer-grid">
 
@@ -47,16 +48,14 @@ const Footer = ({
 
             <button
               type="button"
-              className="cp-logo cp-footer-logo"
+              className="cp-footer-logo-button"
               onClick={() => navigate('home')}
             >
-              <span className="cp-logo-mark">
-                <Store size={22} />
-              </span>
-
-              <span>
-                CampusPlug<span>NG</span>
-              </span>
+              <img
+                src="/assets/logo/campusplug-logo.svg"
+                alt="CampusPlug"
+                className="cp-footer-logo-image"
+              />
             </button>
 
             <p>
@@ -64,6 +63,11 @@ const Footer = ({
               Discover great deals, connect with fellow students
               and make campus life easier with CampusPlug.
             </p>
+
+            <div className="cp-footer-location">
+              <MapPin size={15} />
+              <span>Connecting campus communities.</span>
+            </div>
 
             <div className="cp-footer-socials">
 
@@ -158,7 +162,7 @@ const Footer = ({
 
           <div className="cp-footer-column">
 
-            <h4>Get in Touch</h4>
+            <h4>Help & Support</h4>
 
             <button onClick={onContact}>
               <MessageCircle size={15} />
@@ -171,7 +175,8 @@ const Footer = ({
             </a>
 
             <div className="cp-footer-trust">
-              <ShieldCheck size={17} />
+              <ShieldCheck size={18} />
+
               <span>
                 Built for student connections and campus commerce.
               </span>
@@ -193,17 +198,30 @@ const Footer = ({
           <div className="cp-footer-bottom-links">
             <span>Made for campus life</span>
 
-            <span className="cp-footer-heart">
-              <Heart size={13} fill="currentColor" />
-            </span>
+            <Heart
+              size={13}
+              className="cp-footer-heart"
+              fill="currentColor"
+            />
 
             <span>Built for students</span>
           </div>
 
+          <button
+            type="button"
+            className="cp-footer-back-top"
+            onClick={() => window.scrollTo({
+              top: 0,
+              behavior: 'smooth'
+            })}
+          >
+            Back to top
+            <ArrowUpRight size={15} />
+          </button>
+
         </div>
 
       </div>
-
     </footer>
   );
 };
