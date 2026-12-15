@@ -697,8 +697,11 @@ function App() {
     setAdminActionLoading(null);
   }
 };
-      `Remove "${listing.title}" from the marketplace?`
-    )) return;
+
+const removeAdminListing = async listing => {
+  if (!window.confirm(
+    `Remove "${listing.title}" from the marketplace?`
+  )) return;
 
     try {
       const { error } = await supabase
