@@ -12,7 +12,10 @@ import {
   Wrench,
   Grid2X2,
   X,
-  PackageSearch
+  PackageSearch,
+  ArrowRight,
+  Sparkles,
+  ChevronDown
 } from 'lucide-react';
 
 import ListingCard from './ListingCard';
@@ -52,7 +55,6 @@ const Marketplace = ({
   const [sortBy, setSortBy] = useState('newest');
   const [showFilters, setShowFilters] = useState(false);
 
-  // Sync search from the Hero section
   useEffect(() => {
     setSearchTerm(initialSearch);
   }, [initialSearch]);
@@ -147,18 +149,22 @@ const Marketplace = ({
     <section className="cp-marketplace-section" id="marketplace">
       <div className="cp-container">
 
+        {/* Marketplace heading */}
         <div className="cp-marketplace-header">
-          <div>
+          <div className="cp-marketplace-heading-copy">
+
             <span className="cp-section-eyebrow">
+              <Sparkles size={13} />
               CAMPUSPLUG MARKETPLACE
             </span>
 
-            <h2>Explore the Marketplace</h2>
+            <h2>Discover what's around you.</h2>
 
             <p>
-              Find great deals, discover useful products
-              and connect with sellers around your campus.
+              Find great deals, discover useful products and
+              connect with students and sellers around your campus.
             </p>
+
           </div>
 
           <button
@@ -168,10 +174,13 @@ const Marketplace = ({
           >
             <ShoppingBag size={17} />
             Sell an Item
+            <ArrowRight size={16} />
           </button>
         </div>
 
+        {/* Search and sorting */}
         <div className="cp-marketplace-toolbar">
+
           <div className="cp-marketplace-search">
             <Search size={19} />
 
@@ -195,6 +204,7 @@ const Marketplace = ({
           </div>
 
           <div className="cp-marketplace-controls">
+
             <button
               type="button"
               className={`cp-filter-button ${
@@ -204,6 +214,7 @@ const Marketplace = ({
             >
               <SlidersHorizontal size={16} />
               Filters
+              <ChevronDown size={14} />
             </button>
 
             <div className="cp-sort-control">
@@ -215,26 +226,40 @@ const Marketplace = ({
                 aria-label="Sort listings"
               >
                 {sortOptions.map(option => (
-                  <option key={option.value} value={option.value}>
+                  <option
+                    key={option.value}
+                    value={option.value}
+                  >
                     {option.label}
                   </option>
                 ))}
               </select>
             </div>
+
           </div>
         </div>
 
+        {/* Categories */}
         <div
           className={`cp-marketplace-filters ${
             showFilters ? 'visible' : ''
           }`}
         >
+
           <div className="cp-category-heading">
-            <strong>Browse Categories</strong>
+            <div>
+              <span className="cp-section-eyebrow">
+                EXPLORE
+              </span>
+
+              <strong>Browse Categories</strong>
+            </div>
+
             <span>{categories.length - 1} categories</span>
           </div>
 
           <div className="cp-marketplace-categories">
+
             {categories.map(category => {
               const Icon = category.icon;
 
@@ -250,23 +275,33 @@ const Marketplace = ({
                     setShowFilters(false);
                   }}
                 >
-                  <Icon size={16} />
+                  <span className="cp-category-icon">
+                    <Icon size={19} />
+                  </span>
+
                   <span>{category.name}</span>
                 </button>
               );
             })}
+
           </div>
         </div>
 
+        {/* Results heading */}
         <div className="cp-marketplace-results-header">
+
           <div>
+            <span className="cp-section-eyebrow">
+              WHAT'S AVAILABLE
+            </span>
+
             <h3>
               {activeCategory === 'All Items'
-                ? 'Available Listings'
+                ? 'Featured Marketplace'
                 : activeCategory}
             </h3>
 
-            <span>
+            <span className="cp-marketplace-result-count">
               {loading
                 ? 'Finding listings...'
                 : `${filteredListings.length} ${
@@ -285,16 +320,22 @@ const Marketplace = ({
               Clear filters
             </button>
           )}
+
         </div>
 
+        {/* Listing results */}
         {loading ? (
+
           <div className="cp-marketplace-loading">
             <div className="cp-loading-spinner" />
             <h3>Loading marketplace...</h3>
             <p>Finding products and great deals for you.</p>
           </div>
+
         ) : filteredListings.length > 0 ? (
+
           <div className="cp-listings-grid">
+
             {filteredListings.map(listing => (
               <ListingCard
                 key={listing.id}
@@ -306,9 +347,13 @@ const Marketplace = ({
                 onSave={onSaveListing}
               />
             ))}
+
           </div>
+
         ) : (
+
           <div className="cp-marketplace-empty">
+
             <div className="cp-empty-icon">
               <PackageSearch size={38} />
             </div>
@@ -327,25 +372,41 @@ const Marketplace = ({
               onClick={clearFilters}
             >
               Explore All Listings
+              <ArrowRight size={16} />
             </button>
+
           </div>
+
         )}
 
+        {/* Seller invitation */}
         {!loading && (
           <div className="cp-marketplace-bottom">
+
             <div>
+              <span className="cp-section-eyebrow">
+                JOIN THE COMMUNITY
+              </span>
+
               <strong>Have something to sell?</strong>
+
               <p>
                 Turn unused items into opportunities.
                 Start selling to students today.
               </p>
             </div>
 
-            <button type="button" onClick={onSell}>
+            <button
+              type="button"
+              onClick={onSell}
+            >
               Start Selling
+              <ArrowRight size={17} />
             </button>
+
           </div>
         )}
+
       </div>
     </section>
   );
