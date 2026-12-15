@@ -96,6 +96,7 @@ function App() {
   const [loading, setLoading] = useState(true);
 
   const [activePage, setActivePage] = useState('home');
+  const [marketplaceSearch, setMarketplaceSearch] = useState('');
 
   const [showAuth, setShowAuth] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
@@ -947,22 +948,8 @@ const removeAdminListing = async listing => {
       <Hero
         user={user}
         onSearch={query => {
+          setMarketplaceSearch(query);
           navigate('marketplace');
-          window.setTimeout(() => {
-            const input = document.querySelector(
-              '.cp-marketplace-search input'
-            );
-
-            if (input) {
-              const setter = Object.getOwnPropertyDescriptor(
-                window.HTMLInputElement.prototype,
-                'value'
-              ).set;
-
-              setter.call(input, query);
-              input.dispatchEvent(new Event('input', { bubbles: true }));
-            }
-          }, 250);
         }}
         onBrowse={() => navigate('marketplace')}
         onSell={openNewListing}
@@ -970,6 +957,7 @@ const removeAdminListing = async listing => {
 
       <Marketplace
         listings={listings}
+        initialSearch={marketplaceSearch}
         loading={loading}
         currentUser={user}
         savedListings={savedListings}
