@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { supabase } from '../lib/supabase';
+import { supabase, supabaseConfigError } from '../lib/supabase';
 import { X, User, Mail, Lock, Phone } from 'lucide-react';
 
 function Auth({ onClose, onAuthSuccess }) {
@@ -23,10 +23,19 @@ function Auth({ onClose, onAuthSuccess }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     setLoading(true);
     setMessage('');
 
     try {
+      // Check Supabase before attempting authentication.
+      if (!supabase) {
+        throw new Error(
+          supabaseConfigError ||
+          'Unable to connect to CampusPlug authentication. Please try again later.'
+        );
+      }
+
       if (isSignup) {
         const { data, error } = await supabase.auth.signUp({
           email: formData.email.trim(),
@@ -43,11 +52,20 @@ function Auth({ onClose, onAuthSuccess }) {
 
         if (data.user) {
           if (data.session) {
-            await supabase.from('profiles').upsert({
-              id: data.user.id,
-              full_name: formData.full_name.trim(),
-              whatsapp: formData.whatsapp.trim(),
-            });
+            const { error: profileError } = await supabase
+              .from('profiles')
+              .upsert({
+                id: data.user.id,
+                full_name: formData.full_name.trim(),
+                whatsapp: formData.whatsapp.trim(),
+              });
+
+            if (profileError) {
+              console.error(
+                '[CampusPlug] Profile update error:',
+                profileError.message
+              );
+            }
 
             onAuthSuccess?.(data.user);
             onClose?.();
@@ -71,7 +89,11 @@ function Auth({ onClose, onAuthSuccess }) {
         }
       }
     } catch (error) {
-      setMessage(error.message || 'Something went wrong. Please try again.');
+      console.error('[CampusPlug Authentication Error]', error);
+
+      setMessage(
+        error.message || 'Something went wrong. Please try again.'
+      );
     } finally {
       setLoading(false);
     }
@@ -86,6 +108,7 @@ function Auth({ onClose, onAuthSuccess }) {
 
         <div style={styles.header}>
           <h2>{isSignup ? 'Create Account' : 'Welcome Back'}</h2>
+
           <p>
             {isSignup
               ? 'Join CampusPlug and connect with your campus community.'
@@ -98,6 +121,7 @@ function Auth({ onClose, onAuthSuccess }) {
             <>
               <div style={styles.inputGroup}>
                 <User size={18} />
+
                 <input
                   type="text"
                   name="full_name"
@@ -110,6 +134,7 @@ function Auth({ onClose, onAuthSuccess }) {
 
               <div style={styles.inputGroup}>
                 <Phone size={18} />
+
                 <input
                   type="tel"
                   name="whatsapp"
@@ -124,6 +149,7 @@ function Auth({ onClose, onAuthSuccess }) {
 
           <div style={styles.inputGroup}>
             <Mail size={18} />
+
             <input
               type="email"
               name="email"
@@ -136,6 +162,7 @@ function Auth({ onClose, onAuthSuccess }) {
 
           <div style={styles.inputGroup}>
             <Lock size={18} />
+
             <input
               type="password"
               name="password"
@@ -147,7 +174,11 @@ function Auth({ onClose, onAuthSuccess }) {
             />
           </div>
 
-          {message && <p style={styles.message}>{message}</p>}
+          {message && (
+            <p style={styles.message}>
+              {message}
+            </p>
+          )}
 
           <button
             type="submit"
@@ -166,6 +197,7 @@ function Auth({ onClose, onAuthSuccess }) {
           {isSignup
             ? 'Already have an account?'
             : "Don't have an account?"}{' '}
+
           <button
             type="button"
             style={styles.switchButton}
