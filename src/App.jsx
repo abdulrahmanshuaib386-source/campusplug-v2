@@ -666,33 +666,37 @@ function App() {
     ]);
   };
 
-  const updateReportStatus = async (reportId, status) => {
-    setAdminActionLoading(reportId);
+      const updateReportStatus = async (reportOrId, status) => {
+  const reportId =
+    typeof reportOrId === 'object'
+      ? reportOrId.id
+      : reportOrId;
 
-    try {
-      const { error } = await supabase
-        .from('listing_reports')
-        .update({ status })
-        .eq('id', reportId);
+  if (!reportId) return;
 
-      if (error) throw error;
+  setAdminActionLoading(reportId);
 
-      setReports(previous =>
-        previous.map(report =>
-          report.id === reportId
-            ? { ...report, status }
-            : report
-        )
-      );
-    } catch (error) {
-      alert('Could not update report: ' + error.message);
-    } finally {
-      setAdminActionLoading(null);
-    }
-  };
+  try {
+    const { error } = await supabase
+      .from('listing_reports')
+      .update({ status })
+      .eq('id', reportId);
 
-  const removeAdminListing = async listing => {
-    if (!window.confirm(
+    if (error) throw error;
+
+    setReports(previous =>
+      previous.map(report =>
+        report.id === reportId
+          ? { ...report, status }
+          : report
+      )
+    );
+  } catch (error) {
+    alert('Could not update report: ' + error.message);
+  } finally {
+    setAdminActionLoading(null);
+  }
+};
       `Remove "${listing.title}" from the marketplace?`
     )) return;
 
