@@ -6,7 +6,9 @@ import {
   Eye,
   Clock3,
   Star,
-  ShoppingBag
+  ShoppingBag,
+  ArrowUpRight,
+  ShieldCheck
 } from 'lucide-react';
 
 const ListingCard = ({
@@ -88,12 +90,6 @@ const ListingCard = ({
 
   const handleContact = event => {
     event.stopPropagation();
-
-    if (!whatsapp) {
-      onContact(listing);
-      return;
-    }
-
     onContact(listing);
   };
 
@@ -106,6 +102,15 @@ const ListingCard = ({
     <article
       className="cp-listing-card"
       onClick={handleView}
+      role="button"
+      tabIndex={0}
+      onKeyDown={event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          handleView();
+        }
+      }}
+      aria-label={`View ${title}`}
     >
 
       {/* PRODUCT IMAGE */}
@@ -122,10 +127,12 @@ const ListingCard = ({
           />
         ) : (
           <div className="cp-listing-image-placeholder">
-            <ShoppingBag size={38} />
+            <ShoppingBag size={42} />
             <span>CampusPlug</span>
           </div>
         )}
+
+        <div className="cp-listing-image-overlay" />
 
         {/* CONDITION */}
 
@@ -159,19 +166,38 @@ const ListingCard = ({
           />
         </button>
 
+        <span className="cp-listing-image-arrow">
+          <ArrowUpRight size={17} />
+        </span>
+
       </div>
 
       {/* PRODUCT INFORMATION */}
 
       <div className="cp-listing-content">
 
-        <div className="cp-listing-category">
-          {category}
+        <div className="cp-listing-topline">
+          <span className="cp-listing-category">
+            {category}
+          </span>
+
+          {created_at && (
+            <span className="cp-listing-time">
+              <Clock3 size={11} />
+              {timeAgo(created_at)}
+            </span>
+          )}
         </div>
 
         <h3 className="cp-listing-title">
           {title}
         </h3>
+
+        {description && (
+          <p className="cp-listing-description">
+            {description}
+          </p>
+        )}
 
         <div className="cp-listing-price">
           ₦{formattedPrice}
@@ -180,13 +206,14 @@ const ListingCard = ({
         {/* LOCATION */}
 
         <div className="cp-listing-meta">
-          <MapPin size={13} />
+          <MapPin size={14} />
           <span>{location}</span>
         </div>
 
         {/* SELLER */}
 
         <div className="cp-listing-seller">
+
           <div className="cp-seller-avatar">
             {sellerName.charAt(0).toUpperCase()}
           </div>
@@ -199,12 +226,10 @@ const ListingCard = ({
             <strong>{sellerName}</strong>
           </div>
 
-          {created_at && (
-            <div className="cp-listing-time">
-              <Clock3 size={11} />
-              {timeAgo(created_at)}
-            </div>
-          )}
+          <span className="cp-seller-trust">
+            <ShieldCheck size={14} />
+          </span>
+
         </div>
 
         {/* ACTIONS */}
@@ -220,7 +245,7 @@ const ListingCard = ({
             }}
           >
             <Eye size={15} />
-            View
+            View Details
           </button>
 
           <button
@@ -235,7 +260,6 @@ const ListingCard = ({
             }
           >
             <MessageCircle size={15} />
-            Contact
           </button>
 
         </div>
